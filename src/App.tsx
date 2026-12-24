@@ -652,6 +652,7 @@ export const App: React.FC = () => {
               subdomain={partnerSubdomain}
               demoAds={demoAds}
               position="top"
+              apiBase={API_BASE}
             />
           )}
           <div key={activeTab} className="animate-fade-in">

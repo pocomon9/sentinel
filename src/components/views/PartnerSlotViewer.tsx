@@ -91,11 +91,24 @@ export const PartnerAdBanner: React.FC<{
   subdomain: string | null;
   demoAds?: boolean;
   position?: 'top' | 'bottom';
-}> = ({ subdomain, demoAds = false, position = 'top' }) => {
+  apiBase?: string;
+}> = ({ subdomain, demoAds = false, position = 'top', apiBase }) => {
   const [chain, setChain] = useState<WeightedAdConfig[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [demoIdx, setDemoIdx] = useState(0);
   const scriptMountRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (demoAds || !subdomain || !apiBase || position !== 'top') return;
+    const key = `sentinel_viewed_${subdomain}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    fetch(`${apiBase.replace(/\/$/, '')}/api/collab/view`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subdomain }),
+    }).catch(() => {});
+  }, [subdomain, demoAds, apiBase, position]);
 
   useEffect(() => {
     if (!demoAds) return;
