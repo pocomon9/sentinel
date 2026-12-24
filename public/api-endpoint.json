@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://poison-invision-developing-wallpapers.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-24T20:30:01.436Z",
+  "apiUrl": "https://begun-stops-thrown-continued.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-24T20:31:11.671Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -14,9 +14,9 @@
       "updatedAt": "2026-12-24T20:30:01.436Z"
     },
     "runner-1": {
-      "apiUrl": "https://medline-packaging-peterson-printers.z1.trycloudflare.com",
+      "apiUrl": "https://begun-stops-thrown-continued.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-24T17:16:19.527Z"
+      "updatedAt": "2026-12-24T20:31:11.671Z"
     }
   }
 }
