@@ -690,6 +690,7 @@ export const App: React.FC = () => {
               <OpportunitiesView
                 networkathon={networkathon}
                 teams={teams}
+                apiBase={API_BASE}
                 onNavigateTab={setActiveTab}
               />
             )}
