@@ -11,6 +11,8 @@ import {
 
 const Mesh3DCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rotRef = useRef({ ax: 0.35, ay: 0, zoom: 1.15, dragging: false, lx: 0, ly: 0 });
+  const [zoomPct, setZoomPct] = useState(115);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -18,54 +20,65 @@ const Mesh3DCanvas: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const nodes = Array.from({ length: 18 }, (_, i) => {
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / 18);
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const nodes = Array.from({ length: 26 }, (_, i) => {
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / 26);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const labels = ['Node', 'Community', 'Teams', 'Wars', 'Rewards', 'Edge'];
       return {
         x: Math.sin(phi) * Math.cos(theta),
         y: Math.sin(phi) * Math.sin(theta),
         z: Math.cos(phi),
+        label: i % 5 === 0 ? labels[(i / 5) % labels.length] : '',
       };
     });
 
-    let angleY = 0;
-    let angleX = 0.35;
     let rafId = 0;
-
     const render = () => {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      angleY += 0.006;
-      const cosY = Math.cos(angleY);
-      const sinY = Math.sin(angleY);
-      const cosX = Math.cos(angleX);
-      const sinX = Math.sin(angleX);
+      if (!rotRef.current.dragging) rotRef.current.ay += 0.004;
+      const { ax, ay, zoom } = rotRef.current;
+      const cosY = Math.cos(ay);
+      const sinY = Math.sin(ay);
+      const cosX = Math.cos(ax);
+      const sinX = Math.sin(ax);
+      const radius = Math.min(w, h) * 0.34 * zoom;
 
       const projected = nodes.map((n) => {
         const x1 = n.x * cosY - n.z * sinY;
         const z1 = n.z * cosY + n.x * sinY;
         const y2 = n.y * cosX - z1 * sinX;
         const z2 = z1 * cosX + n.y * sinX;
-        const scale = 2.4 / (3.4 - z2);
+        const scale = 2.6 / (3.4 - z2);
         return {
-          sx: w / 2 + x1 * scale * (w * 0.24),
-          sy: h / 2 + y2 * scale * (h * 0.26),
+          sx: w / 2 + x1 * scale * radius,
+          sy: h / 2 + y2 * scale * radius,
           z: z2,
           scale,
+          label: n.label,
         };
       });
 
+      const maxDist = radius * 1.15;
       for (let i = 0; i < projected.length; i++) {
         for (let j = i + 1; j < projected.length; j++) {
-          const dx = projected[i].sx - projected[j].sx;
-          const dy = projected[i].sy - projected[j].sy;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 105) {
-            const alpha = (1 - dist / 105) * 0.45;
+          const dist = Math.hypot(projected[i].sx - projected[j].sx, projected[i].sy - projected[j].sy);
+          if (dist < maxDist) {
+            const alpha = (1 - dist / maxDist) * 0.55;
             ctx.strokeStyle = `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
-            ctx.lineWidth = 1;
+            ctx.lineWidth = Math.max(1, (w / 420) * 1.1);
             ctx.beginPath();
             ctx.moveTo(projected[i].sx, projected[i].sy);
             ctx.lineTo(projected[j].sx, projected[j].sy);
@@ -78,32 +91,80 @@ const Mesh3DCanvas: React.FC = () => {
         .slice()
         .sort((a, b) => a.z - b.z)
         .forEach((p) => {
-          const r = Math.max(2.5, 4.5 * p.scale);
-          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          const r = Math.max(3, 5.2 * p.scale * (w / 520));
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
           ctx.beginPath();
-          ctx.arc(p.sx, p.sy, r * 2.1, 0, Math.PI * 2);
+          ctx.arc(p.sx, p.sy, r * 2.2, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = p.z > 0 ? '#34d399' : '#059669';
           ctx.beginPath();
           ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
           ctx.fill();
+
+          if (p.label && p.z > -0.2) {
+            ctx.fillStyle = 'rgba(236, 253, 245, 0.9)';
+            ctx.font = `${Math.max(10, Math.round(11 * (w / 480)))}px monospace`;
+            ctx.fillText(p.label, p.sx + r * 1.6, p.sy + 3);
+          }
         });
 
       rafId = requestAnimationFrame(render);
     };
 
     render();
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
+  const updateZoom = (next: number) => {
+    const clamped = Math.max(0.6, Math.min(2.2, next));
+    rotRef.current.zoom = clamped;
+    setZoomPct(Math.round(clamped * 100));
+  };
+
   return (
-    <canvas
-      ref={canvasRef}
-      width={340}
-      height={200}
-      className="w-full h-44 rounded-xl bg-slate-950/70 border border-emerald-500/20"
-    />
+    <div className="w-full space-y-2">
+      <div className="relative w-full h-72 sm:h-80 rounded-xl bg-slate-950/80 border border-emerald-500/25 overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={(e) => {
+            rotRef.current.dragging = true;
+            rotRef.current.lx = e.clientX;
+            rotRef.current.ly = e.clientY;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!rotRef.current.dragging) return;
+            const dx = e.clientX - rotRef.current.lx;
+            const dy = e.clientY - rotRef.current.ly;
+            rotRef.current.ay += dx * 0.01;
+            rotRef.current.ax += dy * 0.01;
+            rotRef.current.lx = e.clientX;
+            rotRef.current.ly = e.clientY;
+          }}
+          onPointerUp={() => {
+            rotRef.current.dragging = false;
+          }}
+          onWheel={(e) => {
+            e.preventDefault();
+            updateZoom(rotRef.current.zoom + (e.deltaY < 0 ? 0.12 : -0.12));
+          }}
+          className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
+        />
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 bg-slate-900/85 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-emerald-200">
+          <button type="button" onClick={() => updateZoom(rotRef.current.zoom - 0.15)} className="px-1.5 hover:text-white cursor-pointer">−</button>
+          <span>{zoomPct}%</span>
+          <button type="button" onClick={() => updateZoom(rotRef.current.zoom + 0.15)} className="px-1.5 hover:text-white cursor-pointer">+</button>
+          <button type="button" onClick={() => { rotRef.current.ax = 0.35; rotRef.current.ay = 0; updateZoom(1.15); }} className="px-1.5 text-emerald-400 hover:text-white cursor-pointer">Reset</button>
+        </div>
+      </div>
+      <div className="text-center text-[10px] font-mono text-emerald-300/75">
+        Drag to rotate 3D mesh · Scroll or + / − to zoom
+      </div>
+    </div>
   );
 };
 
