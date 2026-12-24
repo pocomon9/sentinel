@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://too-how-doom-meyer.trycloudflare.com",
+  "apiUrl": "https://sudden-berlin-cities-happening.trycloudflare.com",
   "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-24T17:16:35.439Z",
+  "updatedAt": "2026-12-24T17:33:30.425Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -9,9 +9,9 @@
       "updatedAt": "2026-12-23T16:34:03.162Z"
     },
     "runner-3": {
-      "apiUrl": "https://too-how-doom-meyer.trycloudflare.com",
+      "apiUrl": "https://sudden-berlin-cities-happening.trycloudflare.com",
       "repo": "spyder-byte-pixel/sentinel-runner-3",
-      "updatedAt": "2026-12-24T17:16:35.438Z"
+      "updatedAt": "2026-12-24T17:33:30.425Z"
     },
     "runner-1": {
       "apiUrl": "https://medline-packaging-peterson-printers.z1.trycloudflare.com",
