@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Crown,
@@ -8,6 +8,104 @@ import {
   Swords,
   Users,
 } from 'lucide-react';
+
+const Mesh3DCanvas: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const nodes = Array.from({ length: 18 }, (_, i) => {
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / 18);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      return {
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.sin(phi) * Math.sin(theta),
+        z: Math.cos(phi),
+      };
+    });
+
+    let angleY = 0;
+    let angleX = 0.35;
+    let rafId = 0;
+
+    const render = () => {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      angleY += 0.006;
+      const cosY = Math.cos(angleY);
+      const sinY = Math.sin(angleY);
+      const cosX = Math.cos(angleX);
+      const sinX = Math.sin(angleX);
+
+      const projected = nodes.map((n) => {
+        const x1 = n.x * cosY - n.z * sinY;
+        const z1 = n.z * cosY + n.x * sinY;
+        const y2 = n.y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + n.y * sinX;
+        const scale = 2.4 / (3.4 - z2);
+        return {
+          sx: w / 2 + x1 * scale * (w * 0.24),
+          sy: h / 2 + y2 * scale * (h * 0.26),
+          z: z2,
+          scale,
+        };
+      });
+
+      for (let i = 0; i < projected.length; i++) {
+        for (let j = i + 1; j < projected.length; j++) {
+          const dx = projected[i].sx - projected[j].sx;
+          const dy = projected[i].sy - projected[j].sy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 105) {
+            const alpha = (1 - dist / 105) * 0.45;
+            ctx.strokeStyle = `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(projected[i].sx, projected[i].sy);
+            ctx.lineTo(projected[j].sx, projected[j].sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      projected
+        .slice()
+        .sort((a, b) => a.z - b.z)
+        .forEach((p) => {
+          const r = Math.max(2.5, 4.5 * p.scale);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, r * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = p.z > 0 ? '#34d399' : '#059669';
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    render();
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={340}
+      height={200}
+      className="w-full h-44 rounded-xl bg-slate-950/70 border border-emerald-500/20"
+    />
+  );
+};
 
 const LAYERS_3D = [
   {
@@ -75,11 +173,12 @@ export const AboutView: React.FC = () => {
           </div>
         </div>
 
-        {/* Interactive 3D Stacked Perspective Layers */}
+        {/* Interactive 3D Mesh + Stacked Perspective Layers */}
         <div
-          className="relative py-6 px-4 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 border border-slate-800 shadow-inner"
+          className="relative py-5 px-4 flex flex-col items-center justify-center gap-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 border border-slate-800 shadow-inner"
           style={{ perspective: '1000px' }}
         >
+          <Mesh3DCanvas />
           <div
             className="w-full max-w-xs space-y-2.5 transition-transform duration-500"
             style={{
