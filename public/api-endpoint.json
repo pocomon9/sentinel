@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://trading-alternatively-formed-scsi.trycloudflare.com",
-  "runner": "pocomon9/sentinel-runner-1",
-  "updatedAt": "2026-12-24T16:00:51.172Z",
+  "apiUrl": "https://plate-pitch-rolls-completing.trycloudflare.com",
+  "runner": "spyder-byte-pixel/sentinel-runner-3",
+  "updatedAt": "2026-12-24T16:01:11.438Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -9,9 +9,9 @@
       "updatedAt": "2026-12-23T16:34:03.162Z"
     },
     "runner-3": {
-      "apiUrl": "https://cents-restored-plugin-appears.trycloudflare.com",
+      "apiUrl": "https://plate-pitch-rolls-completing.trycloudflare.com",
       "repo": "spyder-byte-pixel/sentinel-runner-3",
-      "updatedAt": "2026-12-24T14:41:51.717Z"
+      "updatedAt": "2026-12-24T16:01:11.438Z"
     },
     "runner-1": {
       "apiUrl": "https://trading-alternatively-formed-scsi.trycloudflare.com",
