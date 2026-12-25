@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://affiliate-studio-classifieds-rental.trycloudflare.com",
+  "apiUrl": "https://tremendous-intimate-fits-dairy.trycloudflare.com",
   "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-25T11:32:57.541Z",
+  "updatedAt": "2026-12-25T14:39:17.966Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -9,9 +9,9 @@
       "updatedAt": "2026-12-23T16:34:03.162Z"
     },
     "runner-3": {
-      "apiUrl": "https://affiliate-studio-classifieds-rental.trycloudflare.com",
+      "apiUrl": "https://tremendous-intimate-fits-dairy.trycloudflare.com",
       "repo": "spyder-byte-pixel/sentinel-runner-3",
-      "updatedAt": "2026-12-25T11:32:57.541Z"
+      "updatedAt": "2026-12-25T14:39:17.966Z"
     },
     "runner-1": {
       "apiUrl": "https://translation-dispatch-valid-trackbacks.trycloudflare.com",
