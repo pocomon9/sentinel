@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://marine-highlighted-thunder-graham.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-25T08:45:41.110Z",
+  "apiUrl": "https://translation-dispatch-valid-trackbacks.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-25T10:05:59.338Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -14,9 +14,9 @@
       "updatedAt": "2026-12-25T08:45:41.110Z"
     },
     "runner-1": {
-      "apiUrl": "https://phys-bulk-ours-billion.trycloudflare.com",
+      "apiUrl": "https://translation-dispatch-valid-trackbacks.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-25T01:11:39.282Z"
+      "updatedAt": "2026-12-25T10:05:59.337Z"
     }
   }
 }
