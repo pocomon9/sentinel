@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://electronic-tommy-demonstration-formed.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-24T23:30:47.805Z",
+  "apiUrl": "https://phys-bulk-ours-billion.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-25T01:11:39.282Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -14,9 +14,9 @@
       "updatedAt": "2026-12-24T23:30:47.805Z"
     },
     "runner-1": {
-      "apiUrl": "https://begun-stops-thrown-continued.trycloudflare.com",
+      "apiUrl": "https://phys-bulk-ours-billion.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-24T20:31:11.671Z"
+      "updatedAt": "2026-12-25T01:11:39.282Z"
     }
   }
 }
