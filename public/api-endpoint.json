@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://laboratory-dem-journalist-gst.trycloudflare.com",
+  "apiUrl": "https://marine-highlighted-thunder-graham.trycloudflare.com",
   "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-25T05:45:48.097Z",
+  "updatedAt": "2026-12-25T08:45:41.110Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -9,9 +9,9 @@
       "updatedAt": "2026-12-23T16:34:03.162Z"
     },
     "runner-3": {
-      "apiUrl": "https://laboratory-dem-journalist-gst.trycloudflare.com",
+      "apiUrl": "https://marine-highlighted-thunder-graham.trycloudflare.com",
       "repo": "spyder-byte-pixel/sentinel-runner-3",
-      "updatedAt": "2026-12-25T05:45:48.097Z"
+      "updatedAt": "2026-12-25T08:45:41.110Z"
     },
     "runner-1": {
       "apiUrl": "https://phys-bulk-ours-billion.trycloudflare.com",
