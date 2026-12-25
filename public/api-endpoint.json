@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://drain-gibson-therapeutic-specifications.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-25T17:29:59.774Z",
+  "apiUrl": "https://netscape-factor-bobby-reserved.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-25T18:35:34.670Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -14,9 +14,9 @@
       "updatedAt": "2026-12-25T17:29:59.774Z"
     },
     "runner-1": {
-      "apiUrl": "https://translation-dispatch-valid-trackbacks.trycloudflare.com",
+      "apiUrl": "https://netscape-factor-bobby-reserved.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-25T10:05:59.337Z"
+      "updatedAt": "2026-12-25T18:35:34.670Z"
     }
   }
 }
