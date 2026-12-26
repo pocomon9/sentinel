@@ -5,6 +5,17 @@ interface SubdomainAdConfig {
   parentSubdomain?: string;
   adNetwork?: string;
   adScriptUrl?: string;
+  bannerAdUrl?: string;
+  banner728x90?: string;
+  banner468x60?: string;
+  banner320x50?: string;
+  banner300x250?: string;
+  banner160x600?: string;
+  banner160x300?: string;
+  smartlinkUrl?: string;
+  nativeAdUrl?: string;
+  socialBarAdUrl?: string;
+  popunderAdUrl?: string;
   verificationMeta?: string;
   status?: string;
 }
@@ -13,6 +24,7 @@ interface WeightedAdConfig {
   subdomain: string;
   adNetwork: string;
   adScriptUrl: string;
+  socialBarAdUrl?: string;
   weight: number;
 }
 
@@ -148,11 +160,19 @@ export const PartnerAdBanner: React.FC<{
             meta.content = match[2];
           }
         }
-        if (cfg.adScriptUrl && /^https?:\/\//i.test(cfg.adScriptUrl)) {
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+        const chosenBanner =
+          position === 'top'
+            ? (isMobile
+                ? cfg.banner320x50 || cfg.banner468x60 || cfg.bannerAdUrl || cfg.adScriptUrl || cfg.banner728x90
+                : cfg.banner728x90 || cfg.banner468x60 || cfg.bannerAdUrl || cfg.adScriptUrl || cfg.banner320x50)
+            : (cfg.nativeAdUrl || cfg.banner468x60 || cfg.banner300x250 || cfg.bannerAdUrl || cfg.adScriptUrl);
+        if (chosenBanner && /^https?:\/\//i.test(chosenBanner.trim())) {
           collected.push({
             subdomain: cfg.subdomain,
             adNetwork: cfg.adNetwork || 'Ad Partner',
-            adScriptUrl: cfg.adScriptUrl.trim(),
+            adScriptUrl: chosenBanner.trim(),
+            socialBarAdUrl: cfg.socialBarAdUrl?.trim(),
             weight: Math.pow(0.45, depth),
           });
         }
@@ -206,7 +226,17 @@ export const PartnerAdBanner: React.FC<{
     script.async = true;
     script.src = activeAd.adScriptUrl;
     container.appendChild(script);
-  }, [activeAd, demoAds]);
+    if (position === 'top' && activeAd.socialBarAdUrl && /^https?:\/\//i.test(activeAd.socialBarAdUrl)) {
+      const sbId = `sentinel-socialbar-${activeAd.subdomain}`;
+      if (!document.getElementById(sbId)) {
+        const sb = document.createElement('script');
+        sb.id = sbId;
+        sb.async = true;
+        sb.src = activeAd.socialBarAdUrl;
+        document.body.appendChild(sb);
+      }
+    }
+  }, [activeAd, demoAds, position]);
 
   if (demoAds) {
     const demo = DEMO_ADS[(demoIdx + (position === 'bottom' ? 1 : 0)) % DEMO_ADS.length];
