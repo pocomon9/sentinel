@@ -130,6 +130,7 @@ export const App: React.FC = () => {
   const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>(() =>
     loadStored(STORAGE_KEYS.announcements, INITIAL_ANNOUNCEMENTS),
   );
+  const [myHackathonTracks, setMyHackathonTracks] = useState<string[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile>(() =>
     loadStored(STORAGE_KEYS.profile, DEFAULT_USER_PROFILE),
   );
@@ -292,6 +293,32 @@ export const App: React.FC = () => {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const base = API_BASE;
+    if (!base) return;
+    const params = new URLSearchParams();
+    if (userProfile.email) params.set('email', userProfile.email);
+    if (userProfile.identityKey) params.set('id', userProfile.identityKey);
+    fetch(`${base}/api/announcements?${params.toString()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (Array.isArray(data.myTracks)) setMyHackathonTracks(data.myTracks);
+        if (Array.isArray(data.announcements) && data.announcements.length > 0) {
+          const normalized: AdminAnnouncement[] = data.announcements.map((a: AdminAnnouncement) => ({
+            ...a,
+            id: a.id || `ANN-${a.title}-${a.date || a.createdAt || ''}`,
+            message: a.message || a.msg || '',
+            audience: a.audience || a.target || 'All Registered Members',
+            createdAt: a.createdAt || a.date || new Date().toISOString(),
+          }));
+          setAnnouncements(normalized);
+          saveStored(STORAGE_KEYS.announcements, normalized);
+        }
+      })
+      .catch(() => {});
+  }, [API_BASE, userProfile.email, userProfile.identityKey]);
 
   const completeSignIn = (
     profileToUse: UserProfile,
@@ -474,14 +501,20 @@ export const App: React.FC = () => {
     setShowWelcomePopup(false);
   };
 
-  const handleSubmitApplication = (app: HackathonApplication) => {
+  const handleSubmitApplication = async (app: HackathonApplication) => {
     setApplications((prev) => {
       const next = [app, ...prev];
       saveStored(STORAGE_KEYS.applications, next);
       return next;
     });
-    if (API_BASE) {
-      fetch(`${API_BASE}/api/apply`, {
+    if (app.trackTitle) {
+      setMyHackathonTracks((prev) =>
+        prev.includes(app.trackTitle) ? prev : [...prev, app.trackTitle],
+      );
+    }
+    const activeBase = API_BASE || (await resolveApiBase());
+    if (activeBase) {
+      fetch(`${activeBase}/api/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(app),
@@ -656,6 +689,33 @@ export const App: React.FC = () => {
     saveStored(STORAGE_KEYS.streams, updated);
   };
 
+  const userTrackSet = new Set(
+    [
+      ...myHackathonTracks,
+      ...applications.flatMap((a) => [a.trackTitle, a.trackId].filter(Boolean)),
+    ].map((t) => String(t).trim().toLowerCase()),
+  );
+
+  const visibleAnnouncements = announcements.filter((a) => {
+    const rawTarget = (a.target || a.audience || '').trim();
+    const hackathonName =
+      a.targetHackathon ||
+      (rawTarget.startsWith('Hackathon: ') ? rawTarget.slice(11).trim() : '');
+    if (a.targetType === 'hackathon' || hackathonName) {
+      return userTrackSet.has(hackathonName.toLowerCase());
+    }
+    const roleMap: Record<string, string> = {
+      'Regional Leaders': 'Regional Leader',
+      'Community Leaders': 'Community Leader',
+      'Community Promoters': 'Community Promoter',
+      'Community Media Managers': 'Community Media Manager',
+    };
+    if (roleMap[rawTarget]) {
+      return userProfile.role === roleMap[rawTarget];
+    }
+    return true;
+  });
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       <Sidebar
@@ -666,7 +726,7 @@ export const App: React.FC = () => {
         nodeStatus={nodeStatus}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
-        unreadAnnouncements={announcements.length}
+        unreadAnnouncements={visibleAnnouncements.length}
         navTabConfigs={siteConfig.navTabs}
       />
 
@@ -683,7 +743,7 @@ export const App: React.FC = () => {
           isSignedIn={isSignedIn}
           onOpenAuth={() => setShowAuthModal(true)}
           backendConfig={backendConfig}
-          announcements={announcements}
+          announcements={visibleAnnouncements}
           teams={teams}
           hackathons={hackathons}
           onOpenMobile={() => setMobileOpen(true)}
@@ -702,7 +762,7 @@ export const App: React.FC = () => {
             {activeTab === 'communities' && (
               <CommunityHubView
                 communities={communities}
-                announcements={announcements}
+                announcements={visibleAnnouncements}
                 userProfile={userProfile}
                 onUpdateCommunities={handleUpdateCommunities}
               />
@@ -876,7 +936,7 @@ export const App: React.FC = () => {
               <AdminGovernanceView
                 communities={communities}
                 teams={teams}
-                announcements={announcements}
+                announcements={visibleAnnouncements}
                 onUpdateCommunities={handleUpdateCommunities}
                 onUpdateTeams={handleUpdateTeams}
                 onAddAnnouncement={handleAddAnnouncement}

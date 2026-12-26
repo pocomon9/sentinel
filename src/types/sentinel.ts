@@ -110,8 +110,13 @@ export interface AdminAnnouncement {
   id: string;
   title: string;
   message: string;
-  audience: 'All Communities' | 'All Members' | 'Team Leaders' | 'Community Owners';
+  msg?: string;
+  audience?: string;
+  target?: string;
+  targetType?: 'role' | 'hackathon';
+  targetHackathon?: string;
   createdAt: string;
+  date?: string;
 }
 
 export interface CommunityMember {
@@ -222,6 +227,7 @@ export interface UserProfile {
   country?: string;
   state?: string;
   city?: string;
+  role?: string;
 }
 
 export interface PeerNode {
