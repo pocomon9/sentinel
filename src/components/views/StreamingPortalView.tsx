@@ -104,7 +104,7 @@ const GAME_CATALOG: GameCatalogItem[] = [
     title: 'Need for Speed 2',
     badge: 'PLAYABLE',
     badgeStyle: 'bg-emerald-600/20 text-emerald-700 border-emerald-600/40',
-    image: './games/gta6.jpg',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvQ-eYmEOGSF9PFgXo9vgMIZLrH1KLiLwsn5ztQaQkhtCGgnQMIZURpr',
     url: 'https://nfsu2.xyz/',
   },
   {

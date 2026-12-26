@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import { NavTab, NodeStatus, PortalMode, SiteNavTabConfig } from '../types/sentinel';
-import { SentinelLogo } from './SentinelLogo';
 
 interface SidebarProps {
   portalMode: PortalMode;
@@ -142,7 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
         <div className="flex items-center gap-2.5">
-          <SentinelLogo className="w-8 h-8 shrink-0" />
+          <img src="/logo.jpg" alt="Sentinel" className="w-8 h-8 rounded-full object-cover shrink-0 border border-emerald-500/40" />
           <div>
             <div className="text-sm font-bold tracking-tight text-slate-900 leading-none">
               SENTINEL

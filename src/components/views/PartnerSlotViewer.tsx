@@ -67,7 +67,9 @@ async function fetchSubdomainConfig(
     );
     if (!res.ok) return null;
     const data = (await res.json()) as SubdomainAdConfig;
-    return data && data.subdomain ? data : null;
+    if (!data || !data.subdomain) return null;
+    if (data.status === 'REJECTED' || data.status === 'SUSPENDED') return null;
+    return data;
   } catch {
     return null;
   }

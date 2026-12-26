@@ -380,6 +380,43 @@ export const AboutView: React.FC = () => {
         </div>
       </div>
 
+      <div className="rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-sky-50/60 border border-emerald-200 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-bold text-slate-900">
+            Partner Subdomains &amp; Fast 0-Traffic Monetization
+          </div>
+          <a
+            href="https://sentiniel.info"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+          >
+            Claim *.sentiniel.online →
+          </a>
+        </div>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          Your partner subdomain (<span className="font-mono">yourname.sentiniel.online</span>) works and serves ads immediately—even while your application is in{' '}
+          <strong>Pending Review</strong>—so you can start generating revenue right away:
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-white border border-emerald-200 space-y-1">
+            <div className="font-bold text-emerald-800">Adsterra (Fastest · Recommended)</div>
+            <div className="text-[11px] font-semibold text-emerald-700">~3 min approval · 0 traffic needed</div>
+            <p className="text-slate-600">Instant domain verification &amp; ad tags under 3 minutes with zero minimum traffic requirements.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+            <div className="font-bold text-slate-900">Monetag &amp; HilltopAds</div>
+            <div className="text-[11px] font-semibold text-sky-700">~5–30 min approval · 0-traffic friendly</div>
+            <p className="text-slate-600">Fast automated onboarding that accepts new subdomains with 0 or low starting traffic.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+            <div className="font-bold text-slate-900">Google AdSense</div>
+            <div className="text-[11px] font-semibold text-amber-700">3–14 days review · Traffic required</div>
+            <p className="text-slate-600">Best once your subdomain has steady organic traffic and content history.</p>
+          </div>
+        </div>
+      </div>
+
       <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center justify-between text-xs text-slate-600">
         <span className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
