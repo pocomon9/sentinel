@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://geographical-klein-audio-monitored.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-25T23:27:35.936Z",
+  "apiUrl": "https://discovered-attend-sterling-laptops.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-26T01:00:34.512Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -14,9 +14,9 @@
       "updatedAt": "2026-12-25T23:27:35.936Z"
     },
     "runner-1": {
-      "apiUrl": "https://netscape-factor-bobby-reserved.trycloudflare.com",
+      "apiUrl": "https://discovered-attend-sterling-laptops.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-25T18:35:34.670Z"
+      "updatedAt": "2026-12-26T01:00:34.512Z"
     }
   }
 }
