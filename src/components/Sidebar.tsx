@@ -11,7 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { NavTab, NodeStatus, PortalMode } from '../types/sentinel';
+import { NavTab, NodeStatus, PortalMode, SiteNavTabConfig } from '../types/sentinel';
 import { SentinelLogo } from './SentinelLogo';
 
 interface SidebarProps {
@@ -23,6 +23,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   unreadAnnouncements: number;
+  navTabConfigs?: SiteNavTabConfig[];
 }
 
 interface NavItem {
@@ -56,7 +57,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   unreadAnnouncements,
+  navTabConfigs,
 }) => {
+  const iconMap = new Map(USER_NAV.map((n) => [n.id, n]));
+  const resolvedUserNav: NavItem[] =
+    navTabConfigs && navTabConfigs.length > 0
+      ? navTabConfigs
+          .filter((c) => c.visible !== false && iconMap.has(c.id))
+          .map((c) => {
+            const base = iconMap.get(c.id)!;
+            return { ...base, label: c.label || base.label, badge: c.badge ?? base.badge };
+          })
+      : USER_NAV;
   const renderNavGroup = (title: string, items: NavItem[]) => (
     <div className="mb-5">
       <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-500/60">
@@ -152,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Sections */}
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        {renderNavGroup('Workspace', USER_NAV)}
+        {renderNavGroup('Workspace', resolvedUserNav)}
         {renderNavGroup('Streaming Portals', STREAMING_NAV)}
       </div>
 

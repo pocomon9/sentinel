@@ -18,13 +18,14 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { NETWORKATHON_REWARDS } from '../../data/mockNetwork';
+import { DEFAULT_SITE_CONFIG, NETWORKATHON_REWARDS } from '../../data/mockNetwork';
 import {
   Community,
   CommunityWar,
   GlobalHackathon,
   HackathonTrackId,
   NetworkathonState,
+  SiteConfig,
   UserProfile,
 } from '../../types/sentinel';
 
@@ -36,6 +37,7 @@ interface HackathonsViewProps {
   networkathon: NetworkathonState;
   isSignedIn: boolean;
   apiBase?: string;
+  siteConfig?: SiteConfig;
   onOpenAuth: () => void;
   onUpdateNetworkathon: (next: NetworkathonState) => void;
   onUpdateWars: (next: CommunityWar[]) => void;
@@ -51,12 +53,20 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
   networkathon,
   isSignedIn,
   apiBase,
+  siteConfig = DEFAULT_SITE_CONFIG,
   onOpenAuth,
   onUpdateNetworkathon,
   onUpdateWars,
   onBoostCommunityPoints,
   onOpenJoinPage,
 }) => {
+  const hero = siteConfig.heroHackathon;
+  const ptsCfg = siteConfig.pointsConfig;
+  const lbl = siteConfig.labels;
+  const rewardsList = siteConfig.rewards?.length
+    ? siteConfig.rewards
+    : NETWORKATHON_REWARDS.map((r) => ({ ...r, costPoints: 100 }));
+  const [claimGiftMsg, setClaimGiftMsg] = useState<string | null>(null);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [showRewardsModal, setShowRewardsModal] = useState(false);
@@ -300,20 +310,20 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600/20 border border-emerald-600/40 text-[11px] font-semibold text-emerald-700">
                     <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                     <Flame className="w-3.5 h-3.5" />
-                    LIVE NOW
+                    {hero.statusBadge}
                   </span>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-700">
-                    Started by Baylight Community
+                    Started by {hero.organizer}
                   </span>
                   <span className="text-xs font-mono text-slate-600">
-                    {currentHackathon.dates}
+                    {hero.dates}
                   </span>
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  {currentHackathon.title}
+                  {hero.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-                  {currentHackathon.subtitle}
+                  {hero.subtitle}
                 </p>
               </div>
             </div>
@@ -341,7 +351,7 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                   className="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
                   <HeartHandshake className="w-4 h-4" />
-                  <span>Claim Daily Points</span>
+                  <span>{lbl.claimDailyBtn}</span>
                 </button>
 
                 <button
@@ -350,7 +360,7 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                   className="px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Ticket className="w-4 h-4 text-emerald-600" />
-                  <span>Claim Code Points</span>
+                  <span>{lbl.claimCodeBtn}</span>
                 </button>
 
                 <button
@@ -359,7 +369,7 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                   className="px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Gift className="w-4 h-4 text-emerald-600" />
-                  <span>Rewards</span>
+                  <span>{lbl.rewardsBtn}</span>
                 </button>
               </div>
             </div>
@@ -411,7 +421,7 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                   Registered Users Only
                 </div>
                 <div className="text-sm font-mono font-bold text-slate-900 mt-0.5">
-                  +50 Points / code (1 code per day)
+                  +{ptsCfg.dailyCodePoints} Points / code ({ptsCfg.maxCodesPerDay} code per day)
                 </div>
               </div>
             </div>
@@ -727,29 +737,70 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
               </div>
             </div>
 
+            {claimGiftMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                {claimGiftMsg}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {NETWORKATHON_REWARDS.map((rew) => (
-                <div
-                  key={rew.id}
-                  className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono">
-                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
-                      {rew.category}
-                    </span>
-                    <span className="font-semibold text-emerald-700">
-                      {rew.requirement}
-                    </span>
+              {rewardsList.map((rew) => {
+                const cost = Number(rew.costPoints || 0);
+                const canAfford = cost > 0 && networkathon.points >= cost && isSignedIn;
+                return (
+                  <div
+                    key={rew.id}
+                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 flex flex-col justify-between"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-mono">
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                          {rew.category}
+                        </span>
+                        <span className="font-semibold text-emerald-700">
+                          {rew.requirement || `${cost} pts`}
+                        </span>
+                      </div>
+                      <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5 pt-1">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>{rew.title}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {rew.detail}
+                      </p>
+                    </div>
+                    {cost > 0 && (
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => {
+                          if (!isSignedIn) {
+                            onOpenAuth();
+                            return;
+                          }
+                          if (networkathon.points < cost) return;
+                          onUpdateNetworkathon({
+                            ...networkathon,
+                            points: networkathon.points - cost,
+                          });
+                          setClaimGiftMsg(
+                            `Claimed "${rew.title}" for ${cost} pts! Your claim is recorded.`,
+                          );
+                        }}
+                        className={`w-full py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                          canAfford
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                        }`}
+                      >
+                        {canAfford
+                          ? `Claim Gift (${cost} pts)`
+                          : `Need ${cost} pts`}
+                      </button>
+                    )}
                   </div>
-                  <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5 pt-1">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>{rew.title}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {rew.detail}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">

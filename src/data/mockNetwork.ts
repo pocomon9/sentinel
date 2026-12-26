@@ -8,6 +8,7 @@ import {
   GlobalTeam,
   NetworkathonState,
   PeerNode,
+  SiteConfig,
   StreamTarget,
   TelemetryPoint,
   UserProfile,
@@ -428,3 +429,47 @@ export const DEFAULT_STREAM_TARGETS: StreamTarget[] = [
     protocolNote: 'WASM / Cloud Stream',
   },
 ];
+
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  navTabs: [
+    { id: 'communities', label: 'Community', visible: true },
+    { id: 'teams', label: 'Teams', visible: true },
+    { id: 'hackathon-teams', label: 'Hackathon Teams', visible: true, badge: 'Manage' },
+    { id: 'hackathons', label: 'Hackathons & Wars', visible: true, badge: 'Live' },
+    { id: 'join-hackathon', label: 'Join Hackathon', visible: true, badge: 'Open' },
+    { id: 'opportunities', label: 'Earn & Opportunities', visible: true },
+    { id: 'profile', label: 'Profile & Points', visible: true },
+    { id: 'about', label: 'About', visible: true },
+  ],
+  heroHackathon: {
+    id: 'networkathon-2026',
+    title: 'Networkathon 2026 — Global Edge & Community Sprint',
+    subtitle: 'Started by Baylight Community · Grow your community, claim daily points, build in teams, and unlock the Rewards Gateway.',
+    organizer: 'Baylight Community',
+    dates: 'Dec 20, 2026 – Jan 20, 2027',
+    statusBadge: 'LIVE NOW',
+    codePrefix: 'NET',
+  },
+  pointsConfig: {
+    dailyCodePoints: 50,
+    registeredReferralPoints: 100,
+    guestReferralPoints: 5,
+    maxCodesPerDay: 1,
+    streakEnabled: true,
+  },
+  labels: {
+    claimDailyBtn: 'Claim Daily Points',
+    claimCodeBtn: 'Claim Code Points',
+    rewardsBtn: 'Rewards',
+    welcomeBadge: 'UPCOMING HACKATHONS · JAN 5TH',
+    welcomeTitle: 'New Earning Opportunities on Sentinel',
+    welcomeSubtitle: 'Join early, build your followers or launch your own crypto idea with full support.',
+  },
+  rewards: [
+    { id: 'REW-01', category: 'AI Pro', title: 'Claude Pro Subscription', requirement: '500+ pts', costPoints: 500, detail: '1-month & 3-month Claude Pro seats for top builders & contributors.' },
+    { id: 'REW-02', category: 'Cash', title: 'Cash Prize Pool', requirement: '1,000+ pts', costPoints: 1000, detail: 'Direct cash payouts for top hackathon & Community War winners.' },
+    { id: 'REW-03', category: 'Lucky Draw', title: '5 Lucky Winners — ₹5,000 Vouchers', requirement: '100+ pts', costPoints: 100, detail: '5 random active participants win ₹5,000 (5k) gift vouchers.' },
+    { id: 'REW-04', category: 'Vouchers', title: 'BigBasket Vouchers', requirement: '300+ pts', costPoints: 300, detail: 'Redeemable BigBasket grocery & essentials vouchers.' },
+    { id: 'REW-05', category: 'Merch', title: 'Sentinel Official Goodies', requirement: '200+ pts', costPoints: 200, detail: 'Limited-edition Sentinel hoodies, desk mats, and sticker packs.' },
+  ],
+};

@@ -25,6 +25,7 @@ import { StreamingPortalView } from './components/views/StreamingPortalView';
 import { SettingsView } from './components/views/SettingsView';
 import {
   DEFAULT_BACKEND_CONFIG,
+  DEFAULT_SITE_CONFIG,
   DEFAULT_STREAM_TARGETS,
   DEFAULT_USER_PROFILE,
   EPOCH_HISTORY,
@@ -52,6 +53,7 @@ import {
   NetworkathonState,
   NodeStatus,
   PortalMode,
+  SiteConfig,
   StreamTarget,
   TelemetryPoint,
   UserProfile,
@@ -172,6 +174,7 @@ export const App: React.FC = () => {
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [remoteApiUrl, setRemoteApiUrl] = useState<string>('');
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [joinTrack, setJoinTrack] = useState<HackathonTrackId>('earn-posts');
 
   const API_BASE =
@@ -259,6 +262,28 @@ export const App: React.FC = () => {
     }
     return '';
   };
+
+  useEffect(() => {
+    fetch(
+      `https://raw.githubusercontent.com/NexusPrime1112/cludlnkfrsre/main/site-config.json?t=${Date.now()}`,
+      { cache: 'no-store' },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg && typeof cfg === 'object') {
+          setSiteConfig({
+            ...DEFAULT_SITE_CONFIG,
+            ...cfg,
+            heroHackathon: { ...DEFAULT_SITE_CONFIG.heroHackathon, ...(cfg.heroHackathon || {}) },
+            pointsConfig: { ...DEFAULT_SITE_CONFIG.pointsConfig, ...(cfg.pointsConfig || {}) },
+            labels: { ...DEFAULT_SITE_CONFIG.labels, ...(cfg.labels || {}) },
+            navTabs: Array.isArray(cfg.navTabs) && cfg.navTabs.length ? cfg.navTabs : DEFAULT_SITE_CONFIG.navTabs,
+            rewards: Array.isArray(cfg.rewards) && cfg.rewards.length ? cfg.rewards : DEFAULT_SITE_CONFIG.rewards,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetchEndpointRegistry()
@@ -642,6 +667,7 @@ export const App: React.FC = () => {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         unreadAnnouncements={announcements.length}
+        navTabConfigs={siteConfig.navTabs}
       />
 
       <div className="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
@@ -722,6 +748,7 @@ export const App: React.FC = () => {
                 networkathon={networkathon}
                 isSignedIn={isSignedIn}
                 apiBase={API_BASE}
+                siteConfig={siteConfig}
                 onOpenAuth={() => setShowAuthModal(true)}
                 onUpdateNetworkathon={handleUpdateNetworkathon}
                 onUpdateWars={handleUpdateWars}

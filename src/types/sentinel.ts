@@ -273,3 +273,48 @@ export interface BackendConfig {
   cloudflareEndpoint: string;
   sharedStatusRepo: string;
 }
+
+export interface SiteNavTabConfig {
+  id: NavTab;
+  label: string;
+  visible: boolean;
+  badge?: string;
+}
+
+export interface SiteRewardConfig {
+  id: string;
+  category: string;
+  title: string;
+  detail: string;
+  requirement: string;
+  costPoints: number;
+}
+
+export interface SiteConfig {
+  navTabs: SiteNavTabConfig[];
+  heroHackathon: {
+    id: string;
+    title: string;
+    subtitle: string;
+    organizer: string;
+    dates: string;
+    statusBadge: string;
+    codePrefix: string;
+  };
+  pointsConfig: {
+    dailyCodePoints: number;
+    registeredReferralPoints: number;
+    guestReferralPoints: number;
+    maxCodesPerDay: number;
+    streakEnabled: boolean;
+  };
+  labels: {
+    claimDailyBtn: string;
+    claimCodeBtn: string;
+    rewardsBtn: string;
+    welcomeBadge: string;
+    welcomeTitle: string;
+    welcomeSubtitle: string;
+  };
+  rewards: SiteRewardConfig[];
+}

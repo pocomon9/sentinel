@@ -1,5 +1,61 @@
 {
-  "users": [],
+  "users": [
+    {
+      "id": "SNT-350E-E4C3",
+      "name": "uno",
+      "email": "uno@gmail.com",
+      "handle": "@uno-350e.snt",
+      "password": "uno@gmail.com",
+      "role": "Member",
+      "points": 50,
+      "pendingReferralPoints": 0,
+      "phone": "",
+      "gradYear": "",
+      "location": "",
+      "joinedAt": "2026-12-22",
+      "status": "active"
+    },
+    {
+      "id": "SNT-C659-07F0",
+      "name": "Dhruv",
+      "email": "dhruv19240@gmail.com",
+      "password": "Dhruv--2007",
+      "role": "Member",
+      "points": 250,
+      "phone": "",
+      "gradYear": "",
+      "location": "",
+      "joinedAt": "2026-12-22",
+      "status": "active",
+      "pendingReferralPoints": 0
+    },
+    {
+      "id": "SNT-6246-2D34",
+      "name": "Dhruv",
+      "email": "dhruv2424@outlook.com",
+      "password": "Dhruv--2007",
+      "role": "Member",
+      "points": 0,
+      "phone": "",
+      "gradYear": "",
+      "location": "",
+      "joinedAt": "2026-12-22",
+      "status": "active"
+    },
+    {
+      "id": "SNT-A990-38C8",
+      "name": "Dhruv",
+      "email": "d8r21v@gmail.com",
+      "password": "Dhruv--2007",
+      "role": "Member",
+      "points": 50,
+      "phone": "",
+      "gradYear": "",
+      "location": "",
+      "joinedAt": "2026-12-22",
+      "status": "active"
+    }
+  ],
   "applications": [],
   "communities": [],
   "opportunities": [
@@ -7,8 +63,8 @@
       "id": "OPP-01",
       "category": "Hackathon",
       "title": "Networkathon 2026 — Global Edge Sprint",
-      "dates": "Dec 20, 2026 – Jan 20, 2027",
-      "description": "Started by Baylight Community. +50 pts per daily support code for registered users only.",
+      "dates": "Dec 15 – Dec 31, 2026",
+      "description": "Started by Baylight Community. Enter 1 support code/day (+50 pts for registered users only) to unlock Claude Pro, cash prizes, BigBasket & Starbucks vouchers.",
       "linkLabel": "Open Public Site",
       "linkUrl": "https://nexusprime1112.github.io/sentinel/",
       "status": "LIVE"
@@ -18,9 +74,9 @@
       "category": "Social",
       "title": "Next Hackathon — Earn via Posts",
       "dates": "Announcing Jan 5, 2027",
-      "description": "Just 100 followers needed — join now and earn; more followers = more rewards.",
-      "linkLabel": "Join & Register",
-      "linkUrl": "https://nexusprime1112.github.io/sentinel/",
+      "description": "Earn directly via social posts! Just 100 followers needed — join now and earn; more followers = more rewards.",
+      "linkLabel": "Open Link",
+      "linkUrl": "",
       "status": "UPCOMING"
     },
     {
@@ -28,12 +84,42 @@
       "category": "Crypto",
       "title": "Crypto Build in Public Hackathon",
       "dates": "Launches Jan 5, 2027 • Meeting Jan 6, 2027 (4:55–5:55 PM)",
-      "description": "Apply even with 0 funds — we provide the funds and promote your launch! You find the team.",
+      "description": "Apply even with 0 funds — we provide the funds and promote your launch! You bring the idea and find your team.",
       "linkLabel": "Meeting Details & RSVP",
       "linkUrl": "https://calendar.app.google/fRx5u6ByZirH3LsY6",
       "status": "UPCOMING"
     }
   ],
   "announcements": [],
-  "collabs": []
+  "collabs": [
+    {
+      "id": "CLB-F50530",
+      "name": "dhruv",
+      "email": "d8r21v@gmail.com",
+      "socialUrl": "https://www.instagram.com/it_dhruv24?knvt=MWlnOWsycWo1cWNl",
+      "phone": "9926371013",
+      "partnerCode": "",
+      "subdomain": "dhruv",
+      "parentSubdomain": "",
+      "adNetwork": "Adsterra",
+      "adScriptUrl": "b1",
+      "bannerAdUrl": "b1",
+      "nativeAdUrl": "n1",
+      "socialBarAdUrl": "s1",
+      "popunderAdUrl": "p1",
+      "verificationMeta": "m1",
+      "partnerKey": "PK-7Q6YZL53",
+      "assignedPartnerCode": "PRT-DHRUV",
+      "status": "PUBLISHED",
+      "createdAt": "2026-12-24T16:15:21.236Z",
+      "preSetupRequested": true,
+      "preSetupStatus": "READY",
+      "preSetupRequestedAt": "2026-12-24T16:36:48.107Z",
+      "managedEmail": "ei1",
+      "managedEmailPass": "ep1",
+      "managedAdPlatformUrl": "ap1",
+      "managedAdPlatformId": "ap2",
+      "managedAdPlatformPass": "ap3"
+    }
+  ]
 }
