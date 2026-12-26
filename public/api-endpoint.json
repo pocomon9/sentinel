@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://lap-alexandria-alike-computing.trycloudflare.com",
-  "runner": "spyder-byte-pixel/sentinel-runner-3",
-  "updatedAt": "2026-12-26T02:38:34.936Z",
+  "apiUrl": "https://just-warned-connecticut-faced.trycloudflare.com",
+  "runner": "pocomon9/sentinel-runner-1",
+  "updatedAt": "2026-12-24T12:26:19.978Z",
   "endpoints": {
     "runner-2": {
       "apiUrl": "https://diamond-apt-affordable-omissions.trycloudflare.com",
@@ -9,14 +9,14 @@
       "updatedAt": "2026-12-23T16:34:03.162Z"
     },
     "runner-3": {
-      "apiUrl": "https://lap-alexandria-alike-computing.trycloudflare.com",
+      "apiUrl": "https://men-fastest-neither-convicted.trycloudflare.com",
       "repo": "spyder-byte-pixel/sentinel-runner-3",
-      "updatedAt": "2026-12-26T02:38:34.935Z"
+      "updatedAt": "2026-12-24T11:52:15.771Z"
     },
     "runner-1": {
-      "apiUrl": "https://discovered-attend-sterling-laptops.trycloudflare.com",
+      "apiUrl": "https://just-warned-connecticut-faced.trycloudflare.com",
       "repo": "pocomon9/sentinel-runner-1",
-      "updatedAt": "2026-12-26T01:00:34.512Z"
+      "updatedAt": "2026-12-24T12:26:19.978Z"
     }
   }
 }
