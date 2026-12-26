@@ -73,6 +73,45 @@ async function fetchSubdomainConfig(
   }
 }
 
+function extractScriptSrc(raw?: string): string {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  const m = s.match(/src=["'](https?:\/\/[^"']+)["']/i);
+  return m ? m[1] : '';
+}
+
+function mountAdSnippet(container: HTMLElement, raw: string) {
+  container.innerHTML = '';
+  const s = raw.trim();
+  if (/^https?:\/\//i.test(s)) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = s;
+    container.appendChild(script);
+    return;
+  }
+  const divMatch = s.match(/<div[^>]+id=["']([^"']+)["'][^>]*>\s*<\/div>/i);
+  if (divMatch) {
+    const div = document.createElement('div');
+    div.id = divMatch[1];
+    container.appendChild(div);
+  }
+  const inlineMatch = s.match(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/i);
+  if (inlineMatch && inlineMatch[1].trim()) {
+    const inlineScript = document.createElement('script');
+    inlineScript.text = inlineMatch[1];
+    container.appendChild(inlineScript);
+  }
+  const srcMatch = s.match(/src=["'](https?:\/\/[^"']+)["']/i);
+  if (srcMatch) {
+    const extScript = document.createElement('script');
+    extScript.async = true;
+    extScript.setAttribute('data-cfasync', 'false');
+    extScript.src = srcMatch[1];
+    container.appendChild(extScript);
+  }
+}
 function pickWeightedIndex(items: WeightedAdConfig[]): number {
   const total = items.reduce((acc, item) => acc + item.weight, 0);
   if (total <= 0) return 0;
@@ -167,7 +206,7 @@ export const PartnerAdBanner: React.FC<{
                 ? cfg.banner320x50 || cfg.banner468x60 || cfg.bannerAdUrl || cfg.adScriptUrl || cfg.banner728x90
                 : cfg.banner728x90 || cfg.banner468x60 || cfg.bannerAdUrl || cfg.adScriptUrl || cfg.banner320x50)
             : (cfg.nativeAdUrl || cfg.banner468x60 || cfg.banner300x250 || cfg.bannerAdUrl || cfg.adScriptUrl);
-        if (chosenBanner && /^https?:\/\//i.test(chosenBanner.trim())) {
+        if (chosenBanner && ( /^https?:\/\//i.test(chosenBanner.trim()) || /<script/i.test(chosenBanner) )) {
           collected.push({
             subdomain: cfg.subdomain,
             adNetwork: cfg.adNetwork || 'Ad Partner',
@@ -220,19 +259,16 @@ export const PartnerAdBanner: React.FC<{
 
   useEffect(() => {
     if (demoAds || !activeAd || !scriptMountRef.current) return;
-    const container = scriptMountRef.current;
-    container.innerHTML = '';
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = activeAd.adScriptUrl;
-    container.appendChild(script);
-    if (position === 'top' && activeAd.socialBarAdUrl && /^https?:\/\//i.test(activeAd.socialBarAdUrl)) {
+    mountAdSnippet(scriptMountRef.current, activeAd.adScriptUrl);
+    const sbSrc = extractScriptSrc(activeAd.socialBarAdUrl);
+    if (position === 'top' && sbSrc) {
       const sbId = `sentinel-socialbar-${activeAd.subdomain}`;
       if (!document.getElementById(sbId)) {
         const sb = document.createElement('script');
         sb.id = sbId;
         sb.async = true;
-        sb.src = activeAd.socialBarAdUrl;
+        sb.setAttribute('data-cfasync', 'false');
+        sb.src = sbSrc;
         document.body.appendChild(sb);
       }
     }
