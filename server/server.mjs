@@ -49,6 +49,7 @@ function writeLocalDb(db) {
 }
 
 let writeQueue = Promise.resolve();
+let inFlightRequests = 0;
 function withWriteLock(fn) {
   const next = writeQueue.then(fn, fn);
   writeQueue = next.catch(() => {});
@@ -138,6 +139,8 @@ async function readBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
+  inFlightRequests++;
+  res.on('finish', () => { inFlightRequests = Math.max(0, inFlightRequests - 1); });
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
@@ -172,7 +175,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, repo: REPO, githubConfigured: Boolean(TOKEN) });
+      return sendJson(res, 200, { ok: true, repo: REPO, githubConfigured: Boolean(TOKEN), activeRequests: inFlightRequests });
     }
 
     if (url.pathname === '/api/db' && req.method === 'GET') {
@@ -451,8 +454,11 @@ const server = http.createServer(async (req, res) => {
           verificationMeta: found.verificationMeta || '',
           preSetupRequested: Boolean(found.preSetupRequested),
           preSetupStatus: found.preSetupStatus || 'NONE',
-          managedEmail: found.managedEmail || '',
-          managedAdsterraId: found.managedAdsterraId || '',
+          managedEmail: found.managedEmail || found.preSetupProvidedEmail || '',
+          managedEmailPass: found.managedEmailPass || found.preSetupProvidedPassword || '',
+          managedAdPlatformUrl: found.managedAdPlatformUrl || '',
+          managedAdPlatformId: found.managedAdPlatformId || '',
+          managedAdPlatformPass: found.managedAdPlatformPass || '',
         },
       });
     }
@@ -621,8 +627,16 @@ const server = http.createServer(async (req, res) => {
       const subdomain = String(body.subdomain || body.slot || '').trim().toLowerCase();
       const parentSubdomain = String(body.parentSubdomain || body.parentSlot || '').trim().toLowerCase();
       const adNetwork = String(body.adNetwork || 'Adsterra').trim();
-      const adScriptUrl = String(body.adScriptUrl || '').trim();
+      const bannerAdUrl = String(body.bannerAdUrl || body.adScriptUrl || '').trim();
+      const nativeAdUrl = String(body.nativeAdUrl || '').trim();
+      const socialBarAdUrl = String(body.socialBarAdUrl || '').trim();
+      const popunderAdUrl = String(body.popunderAdUrl || '').trim();
       const verificationMeta = String(body.verificationMeta || '').trim();
+      const managedEmail = String(body.managedEmail || '').trim();
+      const managedEmailPass = String(body.managedEmailPass || '').trim();
+      const managedAdPlatformUrl = String(body.managedAdPlatformUrl || '').trim();
+      const managedAdPlatformId = String(body.managedAdPlatformId || '').trim();
+      const managedAdPlatformPass = String(body.managedAdPlatformPass || '').trim();
       const collabId = String(body.collabId || '').trim();
       const nexusToken = String(body.nexusToken || process.env.NEXUS_PAGES_TOKEN || '').trim();
       if (!subdomain || !/^[a-z0-9-]+$/.test(subdomain)) {
@@ -636,7 +650,11 @@ const server = http.createServer(async (req, res) => {
         subdomain,
         parentSubdomain,
         adNetwork,
-        adScriptUrl,
+        adScriptUrl: bannerAdUrl,
+        bannerAdUrl,
+        nativeAdUrl,
+        socialBarAdUrl,
+        popunderAdUrl,
         verificationMeta,
         assignedPartnerCode,
         collabId,
@@ -659,9 +677,29 @@ const server = http.createServer(async (req, res) => {
           const cf = await githubGetFile('data/collabs.json');
           if (cf?.data?.collabs) db.collabs = cf.data.collabs;
         }
+        const hasCreds = Boolean(managedEmail || managedAdPlatformId);
         db.collabs = (db.collabs || []).map((c) =>
           c.id === collabId || (c.subdomain || '').toLowerCase() === subdomain
-            ? { ...c, status: 'PUBLISHED', subdomain, parentSubdomain, adNetwork, adScriptUrl, verificationMeta, assignedPartnerCode }
+            ? {
+                ...c,
+                status: 'PUBLISHED',
+                subdomain,
+                parentSubdomain,
+                adNetwork,
+                adScriptUrl: bannerAdUrl,
+                bannerAdUrl,
+                nativeAdUrl,
+                socialBarAdUrl,
+                popunderAdUrl,
+                verificationMeta,
+                managedEmail,
+                managedEmailPass,
+                managedAdPlatformUrl,
+                managedAdPlatformId,
+                managedAdPlatformPass,
+                preSetupStatus: hasCreds ? 'READY' : c.preSetupStatus,
+                assignedPartnerCode,
+              }
             : c,
         );
         writeLocalDb(db);

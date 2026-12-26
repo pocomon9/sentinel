@@ -177,8 +177,12 @@ export const App: React.FC = () => {
   const API_BASE =
     ENV_API_URL || remoteApiUrl || (IS_LOCAL_HOST ? 'http://127.0.0.1:4455' : '');
 
+  const ENDPOINT_REGISTRY_URL =
+    'https://raw.githubusercontent.com/NexusPrime1112/cludlnkfrsre/main/endpoints.json';
+
   const pickFastestEndpoint = async (data: unknown): Promise<string> => {
     const candidates = new Set<string>();
+    const cutoffMs = Date.now() - 160 * 60 * 1000;
     if (data && typeof data === 'object') {
       const obj = data as {
         apiUrl?: unknown;
@@ -190,53 +194,76 @@ export const App: React.FC = () => {
           : Object.values(obj.endpoints);
         for (const v of vals) {
           if (typeof v === 'string' && v.trim()) candidates.add(v.trim());
-          else if (
-            v &&
-            typeof v === 'object' &&
-            typeof (v as { apiUrl?: unknown }).apiUrl === 'string'
-          ) {
-            const u = ((v as { apiUrl: string }).apiUrl || '').trim();
-            if (u) candidates.add(u);
+          else if (v && typeof v === 'object') {
+            const entry = v as { apiUrl?: unknown; updatedAt?: unknown };
+            const ts = typeof entry.updatedAt === 'string' ? Date.parse(entry.updatedAt) : NaN;
+            if (!Number.isNaN(ts) && ts < cutoffMs) continue;
+            if (typeof entry.apiUrl === 'string' && entry.apiUrl.trim()) {
+              candidates.add(entry.apiUrl.trim());
+            }
           }
         }
       }
-      if (typeof obj.apiUrl === 'string' && obj.apiUrl.trim()) {
+      if (typeof obj.apiUrl === 'string' && obj.apiUrl.trim() && candidates.size === 0) {
         candidates.add(obj.apiUrl.trim());
       }
     }
     const list = Array.from(candidates);
     if (list.length === 0) return '';
-    if (list.length === 1) return list[0];
 
-    try {
-      const winner = await Promise.any(
-        list.map(async (base) => {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 4000);
-          try {
-            const res = await fetch(`${base.replace(/\/$/, '')}/api/health`, {
-              cache: 'no-store',
-              signal: ctrl.signal,
-            });
-            if (!res.ok) throw new Error('unhealthy');
-            return base;
-          } finally {
-            clearTimeout(tid);
-          }
-        }),
-      );
-      return winner;
-    } catch {
-      return list[0];
+    const results = await Promise.all(
+      list.map(async (base) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 4000);
+        const t0 = performance.now();
+        try {
+          const res = await fetch(`${base.replace(/\/$/, '')}/api/health`, {
+            cache: 'no-store',
+            signal: ctrl.signal,
+          });
+          if (!res.ok) return null;
+          const h = (await res.json()) as { ok?: boolean; activeRequests?: number };
+          if (!h?.ok) return null;
+          const latency = performance.now() - t0;
+          const loadPenalty = Number(h.activeRequests || 0) * 80;
+          return { base, score: latency + loadPenalty };
+        } catch {
+          return null;
+        } finally {
+          clearTimeout(tid);
+        }
+      }),
+    );
+
+    const healthy = results
+      .filter((r): r is { base: string; score: number } => Boolean(r))
+      .sort((a, b) => a.score - b.score);
+    return healthy[0]?.base || list[0];
+  };
+
+  const fetchEndpointRegistry = async () => {
+    for (const url of [
+      `${ENDPOINT_REGISTRY_URL}?t=${Date.now()}`,
+      `./api-endpoint.json?t=${Date.now()}`,
+    ]) {
+      try {
+        const r = await fetch(url, { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          const best = await pickFastestEndpoint(d);
+          if (best) return best;
+        }
+      } catch {
+        // try fallback
+      }
     }
+    return '';
   };
 
   useEffect(() => {
-    fetch(`./api-endpoint.json?t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(async (data) => {
-        const fastest = await pickFastestEndpoint(data);
-        if (fastest) setRemoteApiUrl(fastest);
+    fetchEndpointRegistry()
+      .then((best) => {
+        if (best) setRemoteApiUrl(best);
       })
       .catch(() => {});
   }, []);
@@ -263,20 +290,10 @@ export const App: React.FC = () => {
 
   const resolveApiBase = async (): Promise<string> => {
     if (ENV_API_URL) return ENV_API_URL;
-    try {
-      const r = await fetch(`./api-endpoint.json?t=${Date.now()}`, {
-        cache: 'no-store',
-      });
-      if (r.ok) {
-        const d = await r.json();
-        const fastest = await pickFastestEndpoint(d);
-        if (fastest) {
-          setRemoteApiUrl(fastest);
-          return fastest;
-        }
-      }
-    } catch {
-      // ignore
+    const best = await fetchEndpointRegistry();
+    if (best) {
+      setRemoteApiUrl(best);
+      return best;
     }
     return remoteApiUrl || (IS_LOCAL_HOST ? 'http://127.0.0.1:4455' : '');
   };
