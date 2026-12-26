@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  Calendar,
   CheckCircle2,
   Coins,
-  ExternalLink,
   Megaphone,
   Rocket,
   Sparkles,
@@ -561,27 +559,6 @@ export const HackathonJoinView: React.FC<HackathonJoinViewProps> = ({
                 </li>
               ))}
             </ul>
-
-            <div className="pt-2 space-y-2 border-t border-slate-200">
-              <div className="p-3 rounded-xl bg-slate-50 border border-emerald-600/35 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-900">
-                  <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Crypto Build in Public — Live Meeting</span>
-                </div>
-                <p className="text-[11px] text-slate-600">
-                  Jan 6, 2027 • 4:55 – 5:55 PM
-                </p>
-                <a
-                  href="https://calendar.app.google/fRx5u6ByZirH3LsY6"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-semibold text-white transition-colors"
-                >
-                  <span>View details &amp; RSVP</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
           </div>
 
           <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">

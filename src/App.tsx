@@ -894,8 +894,8 @@ export const App: React.FC = () => {
         <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
       )}
 
-      {/* Direct On-Load / Reload Announcements Popup */}
-      {!showAuthModal && showWelcomePopup && (
+      {/* Direct On-Load / Reload Announcements Popup (Shown FIRST) */}
+      {showWelcomePopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-2xl animate-pop-in">
             <div className="relative shrink-0 bg-gradient-to-r from-emerald-50 via-white to-slate-50 border-b border-slate-200 p-3.5 sm:p-4 text-slate-900">
@@ -986,14 +986,6 @@ export const App: React.FC = () => {
                     >
                       Join &amp; Register
                     </button>
-                    <a
-                      href="https://calendar.app.google/fRx5u6ByZirH3LsY6"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded-lg bg-white border border-emerald-600/40 text-emerald-700 hover:border-emerald-600 font-semibold"
-                    >
-                      Jan 6, 2027 • 4:55–5:55 PM RSVP
-                    </a>
                   </div>
                 </div>
               </div>
@@ -1024,8 +1016,8 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Clean Login / Register Modal */}
-      {showAuthModal && (
+      {/* Clean Login / Register Modal (Shown AFTER Welcome Popup) */}
+      {!showWelcomePopup && showAuthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-2xl animate-pop-in">
             <div className="p-6 border-b border-slate-200 bg-slate-50 space-y-3">

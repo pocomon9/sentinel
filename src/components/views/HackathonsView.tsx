@@ -722,14 +722,6 @@ export const HackathonsView: React.FC<HackathonsViewProps> = ({
                     >
                       <span>Join &amp; Register Now</span>
                     </button>
-                    <a
-                      href="https://calendar.app.google/fRx5u6ByZirH3LsY6"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-emerald-600/40 text-[11px] font-semibold text-emerald-700"
-                    >
-                      <span>View details &amp; RSVP</span>
-                    </a>
                   </div>
                 )}
               </div>
