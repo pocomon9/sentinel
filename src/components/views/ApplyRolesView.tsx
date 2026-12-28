@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, CheckCircle2, Lock, MapPin, Shield, Users } from 'lucide-react';
+import { Award, CheckCircle2, MapPin, Shield, Users } from 'lucide-react';
 import { PlatformRoleApplication, UserProfile } from '../../types/sentinel';
 
 interface ApplyRolesViewProps {
@@ -159,12 +159,6 @@ export const ApplyRolesView: React.FC<ApplyRolesViewProps> = ({
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
               Select a role below and submit your application. Multiple members can be appointed based on skills, experience, and contribution.
             </p>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs flex items-center gap-2">
-            <Lock className="w-3.5 h-3.5 text-amber-400" />
-            <span>
-              <strong>Platform Owner:</strong> Reserved position (not open)
-            </span>
           </div>
         </div>
 
