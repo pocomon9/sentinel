@@ -91,6 +91,8 @@ export const HackathonJoinView: React.FC<HackathonJoinViewProps> = ({
 }) => {
   const [selectedTrack, setSelectedTrack] =
     useState<HackathonTrackId>(initialTrack);
+  const [earnPostsRole, setEarnPostsRole] = useState<'member' | 'leadership'>('member');
+  const [followerCount, setFollowerCount] = useState('');
 
   useEffect(() => {
     setSelectedTrack(initialTrack);
@@ -127,28 +129,33 @@ export const HackathonJoinView: React.FC<HackathonJoinViewProps> = ({
     if (!isSocialPromo && (!ideaTitle.trim() || !ideaPitch.trim())) {
       return;
     }
+    const resolvedTrackTitle = isSocialPromo
+      ? earnPostsRole === 'leadership'
+        ? 'Earn via Posts — Leadership Role'
+        : 'Earn via Posts — Member'
+      : activeTrack.title;
     const newApp: HackathonApplication = {
-      id: `APP-${selectedTrack === 'crypto-build' ? 'CRYPTO' : selectedTrack === 'earn-posts' ? 'POSTS' : 'NET'}-${Math.random()
+      id: `APP-${selectedTrack === 'crypto-build' ? 'CRYPTO' : selectedTrack === 'earn-posts' ? (earnPostsRole === 'leadership' ? 'POSTS-LEAD' : 'POSTS-MEM') : 'NET'}-${Math.random()
         .toString(36)
         .slice(2, 7)
         .toUpperCase()}`,
       trackId: selectedTrack,
-      trackTitle: activeTrack.title,
+      trackTitle: resolvedTrackTitle,
       applicantName: applicantName.trim(),
       applicantEmail: applicantEmail.trim(),
       applicantPhone: applicantPhone.trim() || undefined,
       applicantDid: userProfile.identityKey,
       ideaTitle: isSocialPromo
-        ? `Social Promotion (${socialHandle.trim() || applicantName.trim()})`
+        ? `${earnPostsRole === 'leadership' ? 'Leadership Role' : 'Member'} (${followerCount.trim() || '100+'} ${earnPostsRole === 'leadership' ? 'team' : 'followers'})`
         : ideaTitle.trim(),
       ideaPitch: isSocialPromo
-        ? `Role: ${teamStatus === 'have-team' ? 'Team Leader (50+ team)' : 'Member'}${wantCryptoRewards ? ' • Wants Crypto Rewards' : ''}`
+        ? `Role: ${earnPostsRole === 'leadership' ? 'Leadership Role (50+ team)' : 'Member (100+ followers)'}${wantCryptoRewards ? ' • Wants Crypto Rewards' : ''}`
         : ideaPitch.trim(),
-      teamStatus,
+      teamStatus: isSocialPromo ? (earnPostsRole === 'leadership' ? 'have-team' : 'looking-for-team') : teamStatus,
       teamNotes:
-        teamStatus === 'have-team'
-          ? `Team Code: ${leaderTeamCode} • ${leaderTeamName.trim() || ideaTitle.trim()} • ${teamNotes.trim()}`.trim()
-          : `${joinTeamCode.trim() ? `Join Code: ${joinTeamCode.trim().toUpperCase()} ` : ''}${interestedInTeam ? '[Interested in joining a team]' : ''}`.trim(),
+        teamStatus === 'have-team' || (isSocialPromo && earnPostsRole === 'leadership')
+          ? `Team Code: ${leaderTeamCode} • ${leaderTeamName.trim() || ideaTitle.trim()} • ${followerCount.trim() || teamNotes.trim()}`.trim()
+          : `${joinTeamCode.trim() ? `Join Code: ${joinTeamCode.trim().toUpperCase()} ` : ''}${interestedInTeam ? '[Interested in joining a team] ' : ''}${followerCount.trim() ? `Followers: ${followerCount.trim()}` : ''}`.trim(),
       socialHandle: socialHandle.trim(),
       submittedAt: new Date().toLocaleString(),
       status: 'Submitted',
@@ -259,44 +266,52 @@ export const HackathonJoinView: React.FC<HackathonJoinViewProps> = ({
 
       {/* Main Grid: Registration Form + Track Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {selectedTrack === 'earn-posts' ? (
-          <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-6 space-y-4 flex flex-col justify-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-600/15 border border-emerald-600/30 text-[11px] font-mono font-semibold text-emerald-700 w-fit">
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>NO REGISTRATION NEEDED · JAN 5, 2027</span>
-            </div>
-            <h3 className="text-xl font-bold text-slate-900">
-              Next Hackathon — Earn via Posts
-            </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              <strong>No registration is needed!</strong> Announcing on{' '}
-              <strong>January 5, 2027</strong> for all communities and members:
-              users will earn rewards <strong>individually</strong> for their posts
-              (just 100+ followers needed), and communities will receive{' '}
-              <strong>separate community rewards</strong>!
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('communities')}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-              >
-                Open Community Hub
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('hackathon-teams')}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
-              >
-                Open Hackathon Teams
-              </button>
-            </div>
-          </div>
-        ) : (
         <form
           onSubmit={handleSubmit}
           className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-6 space-y-4"
         >
+          {selectedTrack === 'earn-posts' && (
+            <div className="space-y-3 pb-3 border-b border-slate-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-600/15 border border-emerald-600/30 text-[11px] font-mono font-semibold text-emerald-700">
+                <Megaphone className="w-3.5 h-3.5" />
+                <span>SEPARATE REGISTRATION · EXPORTABLE BY ROLE</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setEarnPostsRole('member'); setTeamStatus('looking-for-team'); }}
+                  className={`p-3 rounded-xl border text-left cursor-pointer ${
+                    earnPostsRole === 'member'
+                      ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">Member Registration</div>
+                  <div className="text-[11px] text-slate-600">100+ followers • Earn individually via posts</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEarnPostsRole('leadership'); setTeamStatus('have-team'); }}
+                  className={`p-3 rounded-xl border text-left cursor-pointer ${
+                    earnPostsRole === 'leadership'
+                      ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">Leadership Role Registration</div>
+                  <div className="text-[11px] text-slate-600">Must have 50+ team • Get cut in promotions</div>
+                </button>
+              </div>
+              <input
+                type="text"
+                value={followerCount}
+                onChange={(e) => setFollowerCount(e.target.value)}
+                required
+                placeholder={earnPostsRole === 'leadership' ? 'Your Team / Community Size (e.g. 50+ members) *' : 'Your Social Follower Count (e.g. 150 followers) *'}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+              />
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -537,7 +552,6 @@ export const HackathonJoinView: React.FC<HackathonJoinViewProps> = ({
             </button>
           </div>
         </form>
-        )}
 
         {/* Right Column: Track Highlights & Submitted Applications */}
         <div className="space-y-5">

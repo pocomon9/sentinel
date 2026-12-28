@@ -267,12 +267,13 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                 {selectedTeam.name} — Team Opportunities Board
               </h3>
               <p className="text-xs text-slate-600">
-                Team members can post opportunities (auto-deleted after 24
-                hours). Admin posts stay highlighted &amp; pinned.
+                Team members can post opportunities — opportunities stay live
+                until they end (only team chats auto-delete after 24 hours).
+                Admin posts stay highlighted &amp; pinned.
               </p>
             </div>
             <span className="text-[11px] font-mono text-slate-500">
-              24h auto-cleanup
+              Live until ended
             </span>
           </div>
 

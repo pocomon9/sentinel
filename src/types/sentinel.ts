@@ -118,6 +118,7 @@ export interface CommunityOpportunity {
   category: string;
   dates: string;
   prize: string;
+  rewards?: { prize: string; toWhom: string }[];
   description: string;
   creatorHandle: string;
   creatorName: string;

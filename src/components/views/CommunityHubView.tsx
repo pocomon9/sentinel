@@ -144,7 +144,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
 
   const [evTitle, setEvTitle] = useState('');
   const [evDates, setEvDates] = useState('');
-  const [evPrize, setEvPrize] = useState('');
+  const [evRewards, setEvRewards] = useState<{ prize: string; toWhom: string }[]>([
+    { prize: '', toWhom: '1st Place' },
+  ]);
+  const [evAudience, setEvAudience] = useState<'community' | 'global'>('community');
   const [evDesc, setEvDesc] = useState('');
   const [evWinnerDrafts, setEvWinnerDrafts] = useState<Record<string, string>>({});
   const [evAnnDrafts, setEvAnnDrafts] = useState<Record<string, string>>({});
@@ -1025,15 +1028,22 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                     e.preventDefault();
                     if (!isSignedIn) { onRequireAuth(); return; }
                     if (!evTitle.trim() || !evDesc.trim()) return;
+                    const cleanRewards = evRewards
+                      .map((r) => ({ prize: r.prize.trim(), toWhom: r.toWhom.trim() || 'Winner' }))
+                      .filter((r) => r.prize);
+                    const prizeSummary =
+                      cleanRewards.map((r) => `${r.prize} (${r.toWhom})`).join(' · ') || 'Community Rewards';
+                    const isCommunityOnly = evAudience === 'community';
                     const created: CommunityOpportunity = {
                       id: `COMM-EV-${Date.now().toString(36).toUpperCase()}`,
                       communityId: activeCommunity.id,
                       communityName: activeCommunity.name,
-                      communityOnly: true,
+                      communityOnly: isCommunityOnly,
                       title: evTitle.trim(),
-                      category: 'Community Hackathon',
+                      category: isCommunityOnly ? 'Community Hackathon' : 'Global Hackathon',
                       dates: evDates.trim() || 'Open Now',
-                      prize: evPrize.trim() || 'Community Rewards',
+                      prize: prizeSummary,
+                      rewards: cleanRewards,
                       description: evDesc.trim(),
                       creatorHandle: userProfile.handle,
                       creatorName: userProfile.displayName,
@@ -1044,24 +1054,83 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                     };
                     onUpdateOpportunities([created, ...communityOpportunities]);
                     if (onSendNotification) {
-                      onSendNotification(`${activeCommunity.name} Event`, `${created.title} is now open!`);
+                      onSendNotification(
+                        isCommunityOnly ? `${activeCommunity.name} Event` : `Global Event: ${created.title}`,
+                        `${created.title} is now open!`,
+                      );
                     }
                     setEvTitle('');
                     setEvDates('');
-                    setEvPrize('');
+                    setEvRewards([{ prize: '', toWhom: '1st Place' }]);
                     setEvDesc('');
                   }}
                   className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5 text-xs"
                 >
-                  <div className="font-bold text-slate-900">Publish Community Hackathon / Event</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-slate-900">Publish Community / Global Hackathon &amp; Event</div>
+                    <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() => setEvAudience('community')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${evAudience === 'community' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+                      >
+                        Community-Only ({activeCommunity.name})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEvAudience('global')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${evAudience === 'global' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                      >
+                        Global (All Members)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="text" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} required placeholder="Event / Hackathon Title *" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
                     <input type="text" value={evDates} onChange={(e) => setEvDates(e.target.value)} placeholder="Dates (e.g. Jan 10 – Jan 15)" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
-                    <input type="text" value={evPrize} onChange={(e) => setEvPrize(e.target.value)} placeholder="Prize / Rewards" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                  </div>
+                  <div className="space-y-1.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-700">Rewards &amp; To Whom (Multiple Allowed)</span>
+                      <button
+                        type="button"
+                        onClick={() => setEvRewards((prev) => [...prev, { prize: '', toWhom: '' }])}
+                        className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        + Add Reward
+                      </button>
+                    </div>
+                    {evRewards.map((rw, rIdx) => (
+                      <div key={rIdx} className="grid grid-cols-1 sm:grid-cols-5 gap-1.5 items-center">
+                        <input
+                          type="text"
+                          value={rw.prize}
+                          onChange={(e) => setEvRewards((prev) => prev.map((x, i) => (i === rIdx ? { ...x, prize: e.target.value } : x)))}
+                          placeholder="Reward (e.g. ₹2,000 / Claude Pro)"
+                          className="sm:col-span-2 px-2.5 py-1 rounded bg-white border border-slate-200"
+                        />
+                        <input
+                          type="text"
+                          value={rw.toWhom}
+                          onChange={(e) => setEvRewards((prev) => prev.map((x, i) => (i === rIdx ? { ...x, toWhom: e.target.value } : x)))}
+                          placeholder="To whom (e.g. 1st Place, All Members)"
+                          className="sm:col-span-2 px-2.5 py-1 rounded bg-white border border-slate-200"
+                        />
+                        {evRewards.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setEvRewards((prev) => prev.filter((_, i) => i !== rIdx))}
+                            className="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                   <textarea rows={2} value={evDesc} onChange={(e) => setEvDesc(e.target.value)} required placeholder="Event rules & description *" className="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
                   <button type="submit" className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
-                    Publish to {activeCommunity.name}
+                    {evAudience === 'community' ? `Publish to ${activeCommunity.name}` : 'Publish Globally (All Members)'}
                   </button>
                 </form>
               )}
