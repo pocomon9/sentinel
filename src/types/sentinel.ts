@@ -166,7 +166,9 @@ export interface ChatServer {
   name: string;
   inviteCode: string;
   ownerHandle: string;
+  communityId?: string;
   channels: string[];
+  mutedUsers?: Record<string, Record<string, number>>;
   createdAt: string;
 }
 
@@ -410,6 +412,13 @@ export interface SiteAdminAdsConfig {
   nativeAdUrl?: string;
 }
 
+export interface SiteChatConfig {
+  globalChatEnabled: boolean;
+  globalChatUnlockDate?: string;
+  officialChannels?: string[];
+  clearGlobalBeforeMs?: number;
+}
+
 export interface SiteConfig {
   navTabs: SiteNavTabConfig[];
   heroHackathon: {
@@ -438,4 +447,5 @@ export interface SiteConfig {
   };
   rewards: SiteRewardConfig[];
   adminAds?: SiteAdminAdsConfig;
+  chatConfig?: SiteChatConfig;
 }

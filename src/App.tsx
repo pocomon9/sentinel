@@ -915,9 +915,11 @@ export const App: React.FC = () => {
             {activeTab === 'chat' && (
               <ChatServersView
                 userProfile={userProfile}
+                communities={communities}
                 isSignedIn={isSignedIn}
                 onRequireAuth={() => setShowAuthModal(true)}
                 apiBase={API_BASE}
+                siteChatConfig={siteConfig.chatConfig}
               />
             )}
 

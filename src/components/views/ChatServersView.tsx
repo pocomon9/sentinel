@@ -1,54 +1,104 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, Hash, MessageSquare, Plus, Send, Server } from 'lucide-react';
-import { ChatMessage, ChatServer, UserProfile } from '../../types/sentinel';
-
-const DEFAULT_SERVERS: ChatServer[] = [
-  {
-    id: 'srv-sentinel',
-    name: 'Sentinel Official',
-    inviteCode: 'SNT-MAIN',
-    ownerHandle: '@sentinel.snt',
-    channels: ['general', 'hackathons', 'ideas', 'help'],
-    createdAt: '2026-12-01',
-  },
-];
+import { Ban, Clock, Hash, Lock, MessageSquare, Plus, Send, Server, Trash2 } from 'lucide-react';
+import {
+  ChatMessage,
+  ChatServer,
+  Community,
+  SiteChatConfig,
+  UserProfile,
+} from '../../types/sentinel';
 
 interface ChatServersViewProps {
   userProfile: UserProfile;
+  communities: Community[];
   isSignedIn: boolean;
   onRequireAuth: () => void;
   apiBase?: string;
+  siteChatConfig?: SiteChatConfig;
 }
 
 export const ChatServersView: React.FC<ChatServersViewProps> = ({
   userProfile,
+  communities,
   isSignedIn,
   onRequireAuth,
   apiBase,
+  siteChatConfig,
 }) => {
+  const joinedCommunity = communities.find((c) => c.joined);
+  const myCommunityMember = joinedCommunity?.members.find(
+    (m) => m.handle === userProfile.handle || m.id === 'mem-me',
+  );
+  const canAdminCommunityChat =
+    myCommunityMember?.role === 'Community Leader' ||
+    myCommunityMember?.role === 'Regional Leader' ||
+    myCommunityMember?.role === 'Admin' ||
+    myCommunityMember?.role === 'Moderator';
+
+  const officialChannels =
+    siteChatConfig?.officialChannels && siteChatConfig.officialChannels.length > 0
+      ? siteChatConfig.officialChannels
+      : ['general', 'hackathons', 'ideas', 'help'];
+
+  const officialServer: ChatServer = {
+    id: 'srv-sentinel',
+    name: 'Sentinel Official (Global)',
+    inviteCode: 'SNT-GLOBAL',
+    ownerHandle: '@sentinel.snt',
+    channels: officialChannels,
+    createdAt: '2026-12-01',
+  };
+
+  const communityDefaultServer: ChatServer | null = joinedCommunity
+    ? {
+        id: `comm-${joinedCommunity.id}`,
+        name: `${joinedCommunity.name} (Community)`,
+        inviteCode: joinedCommunity.inviteCode,
+        ownerHandle: userProfile.handle,
+        communityId: joinedCommunity.id,
+        channels: ['general', 'announcements', 'events'],
+        mutedUsers: {},
+        createdAt: '2026-12-01',
+      }
+    : null;
+
   const [servers, setServers] = useState<ChatServer[]>(() => {
     try {
-      const s = JSON.parse(localStorage.getItem('sentinel_chat_servers_v1') || 'null');
-      return Array.isArray(s) && s.length ? s : DEFAULT_SERVERS;
-    } catch {
-      return DEFAULT_SERVERS;
-    }
-  });
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    try {
-      const m = JSON.parse(localStorage.getItem('sentinel_chat_msgs_v1') || '[]');
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      return Array.isArray(m) ? m.filter((x: ChatMessage) => x.createdAtMs >= cutoff) : [];
+      const s = JSON.parse(localStorage.getItem('sentinel_chat_servers_v2') || 'null');
+      return Array.isArray(s) ? s : [];
     } catch {
       return [];
     }
   });
-  const [activeServerId, setActiveServerId] = useState(servers[0]?.id || 'srv-sentinel');
-  const activeServer = servers.find((s) => s.id === activeServerId) || servers[0];
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const m = JSON.parse(localStorage.getItem('sentinel_chat_msgs_v2') || '[]');
+      const now = Date.now();
+      const cutoff24h = now - 24 * 60 * 60 * 1000;
+      const cutoff30d = now - 30 * 24 * 60 * 60 * 1000;
+      return Array.isArray(m)
+        ? m.filter((x: ChatMessage) =>
+            String(x.serverId).startsWith('comm-') ? x.createdAtMs >= cutoff30d : x.createdAtMs >= cutoff24h,
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Visible servers: ONLY user's joined community server + Sentinel Official (Global)
+  const visibleServers: ChatServer[] = [];
+  if (communityDefaultServer) {
+    const storedComm = servers.find((s) => s.id === communityDefaultServer.id);
+    visibleServers.push(storedComm || communityDefaultServer);
+  }
+  visibleServers.push(officialServer);
+
+  const [activeServerId, setActiveServerId] = useState(visibleServers[0]?.id || 'srv-sentinel');
+  const activeServer = visibleServers.find((s) => s.id === activeServerId) || visibleServers[0];
   const [activeChannel, setActiveChannel] = useState(activeServer?.channels[0] || 'general');
   const [draft, setDraft] = useState('');
-  const [newServerName, setNewServerName] = useState('');
-  const [showNewServer, setShowNewServer] = useState(false);
   const [newChannelName, setNewChannelName] = useState('');
 
   useEffect(() => {
@@ -65,17 +115,13 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (cancelled || !d) return;
-          if (Array.isArray(d.servers) && d.servers.length > 0) {
-            const merged = [
-              ...DEFAULT_SERVERS,
-              ...d.servers.filter((s: ChatServer) => s.id !== 'srv-sentinel'),
-            ];
-            setServers(merged);
-            localStorage.setItem('sentinel_chat_servers_v1', JSON.stringify(merged));
+          if (Array.isArray(d.servers)) {
+            setServers(d.servers);
+            localStorage.setItem('sentinel_chat_servers_v2', JSON.stringify(d.servers));
           }
           if (Array.isArray(d.messages)) {
             setMessages(d.messages);
-            localStorage.setItem('sentinel_chat_msgs_v1', JSON.stringify(d.messages));
+            localStorage.setItem('sentinel_chat_msgs_v2', JSON.stringify(d.messages));
           }
         })
         .catch(() => {});
@@ -88,12 +134,20 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     };
   }, [apiBase]);
 
+  const isGlobalServer = activeServer?.id === 'srv-sentinel';
+  const globalChatUnlocked = Boolean(siteChatConfig?.globalChatEnabled);
+  const unlockDateLabel = siteChatConfig?.globalChatUnlockDate || '2027-01-01';
+  const muteUntil = activeServer?.mutedUsers?.[activeChannel]?.[userProfile.handle] || 0;
+  const isMutedInChannel = muteUntil > Date.now();
+
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSignedIn) {
       onRequireAuth();
       return;
     }
+    if (isGlobalServer && !globalChatUnlocked) return;
+    if (isMutedInChannel) return;
     const text = draft.trim();
     if (!text || !activeServer) return;
     const msg: ChatMessage = {
@@ -105,10 +159,9 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
       text,
       createdAtMs: Date.now(),
     };
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-    const next = [...messages.filter((m) => m.createdAtMs >= cutoff), msg];
+    const next = [...messages, msg];
     setMessages(next);
-    localStorage.setItem('sentinel_chat_msgs_v1', JSON.stringify(next));
+    localStorage.setItem('sentinel_chat_msgs_v2', JSON.stringify(next));
     setDraft('');
     if (apiBase) {
       fetch(`${apiBase.replace(/\/$/, '')}/api/chat`, {
@@ -119,51 +172,23 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     }
   };
 
-  const handleCreateServer = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isSignedIn) {
-      onRequireAuth();
-      return;
-    }
-    const name = newServerName.trim();
-    if (!name) return;
-    const srv: ChatServer = {
-      id: `srv-${Date.now().toString(36)}`,
-      name,
-      inviteCode: `SNT-${name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'CHAT'}`,
-      ownerHandle: userProfile.handle,
-      channels: ['general', 'announcements'],
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-    const next = [...servers, srv];
-    setServers(next);
-    localStorage.setItem('sentinel_chat_servers_v1', JSON.stringify(next));
-    setActiveServerId(srv.id);
-    setActiveChannel('general');
-    setNewServerName('');
-    setShowNewServer(false);
-    if (apiBase) {
-      fetch(`${apiBase.replace(/\/$/, '')}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create-server', server: srv }),
-      }).catch(() => {});
-    }
-  };
-
   const handleAddChannel = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSignedIn) {
       onRequireAuth();
       return;
     }
+    if (isGlobalServer || !canAdminCommunityChat || !activeServer) return;
     const ch = newChannelName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
-    if (!ch || !activeServer || activeServer.channels.includes(ch)) return;
-    const next = servers.map((s) =>
+    if (!ch || activeServer.channels.includes(ch)) return;
+    const baseList = servers.some((s) => s.id === activeServer.id)
+      ? servers
+      : [...servers, activeServer];
+    const next = baseList.map((s) =>
       s.id === activeServer.id ? { ...s, channels: [...s.channels, ch] } : s,
     );
     setServers(next);
-    localStorage.setItem('sentinel_chat_servers_v1', JSON.stringify(next));
+    localStorage.setItem('sentinel_chat_servers_v2', JSON.stringify(next));
     setActiveChannel(ch);
     setNewChannelName('');
     if (apiBase) {
@@ -175,9 +200,55 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     }
   };
 
-  const channelMessages = messages.filter(
-    (m) => m.serverId === activeServer?.id && m.channel === activeChannel,
-  );
+  const handleRemoveChannel = (ch: string) => {
+    if (isGlobalServer || !canAdminCommunityChat || !activeServer || activeServer.channels.length <= 1) return;
+    const baseList = servers.some((s) => s.id === activeServer.id)
+      ? servers
+      : [...servers, activeServer];
+    const next = baseList.map((s) =>
+      s.id === activeServer.id ? { ...s, channels: s.channels.filter((c) => c !== ch) } : s,
+    );
+    setServers(next);
+    localStorage.setItem('sentinel_chat_servers_v2', JSON.stringify(next));
+    if (activeChannel === ch) setActiveChannel(next.find((s) => s.id === activeServer.id)?.channels[0] || 'general');
+    if (apiBase) {
+      fetch(`${apiBase.replace(/\/$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove-channel', serverId: activeServer.id, channel: ch }),
+      }).catch(() => {});
+    }
+  };
+
+  const handleMute24h = (targetHandle: string) => {
+    if (isGlobalServer || !canAdminCommunityChat || !activeServer) return;
+    const untilMs = Date.now() + 24 * 60 * 60 * 1000;
+    const baseList = servers.some((s) => s.id === activeServer.id)
+      ? servers
+      : [...servers, activeServer];
+    const next = baseList.map((s) => {
+      if (s.id !== activeServer.id) return s;
+      const prevMuted = s.mutedUsers || {};
+      const chMuted = prevMuted[activeChannel] || {};
+      return { ...s, mutedUsers: { ...prevMuted, [activeChannel]: { ...chMuted, [targetHandle]: untilMs } } };
+    });
+    setServers(next);
+    localStorage.setItem('sentinel_chat_servers_v2', JSON.stringify(next));
+    if (apiBase) {
+      fetch(`${apiBase.replace(/\/$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mute-member', serverId: activeServer.id, channel: activeChannel, handle: targetHandle, untilMs }),
+      }).catch(() => {});
+    }
+  };
+
+  const clearGlobalBefore = siteChatConfig?.clearGlobalBeforeMs || 0;
+  const channelMessages = messages.filter((m) => {
+    if (m.serverId !== activeServer?.id || m.channel !== activeChannel) return false;
+    if (isGlobalServer && clearGlobalBefore && m.createdAtMs < clearGlobalBefore) return false;
+    return true;
+  });
 
   return (
     <div className="space-y-4">
@@ -185,40 +256,21 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-emerald-600" />
-            Sentinel Chat &amp; Servers
+            Community Chats &amp; Sentinel Official
           </h2>
           <p className="text-xs text-slate-600">
-            Chat live with your Sentinel account, create your own servers &amp; channels — no external login needed.
+            Community-only chats are open now (1-month retention). Global chat opens after 1st January 2027 — stay connected!
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-mono text-amber-800 inline-flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Chats auto-delete after 24h
-          </span>
-          <button
-            type="button"
-            onClick={() => (isSignedIn ? setShowNewServer((v) => !v) : onRequireAuth())}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" /> Create Server
-          </button>
-        </div>
+        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-mono text-emerald-800 inline-flex items-center gap-1">
+          <Clock className="w-3 h-3" /> {isGlobalServer ? 'Global · Admin Controlled' : 'Community · 1-Month Auto-Delete'}
+        </span>
       </div>
 
-      {showNewServer && (
-        <form onSubmit={handleCreateServer} className="rounded-2xl bg-white border border-emerald-200 p-4 flex flex-wrap gap-2 text-xs">
-          <input
-            type="text"
-            value={newServerName}
-            onChange={(e) => setNewServerName(e.target.value)}
-            required
-            placeholder="New Server Name (e.g. Builders Lounge)"
-            className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-          />
-          <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold cursor-pointer">
-            Launch Server
-          </button>
-        </form>
+      {!joinedCommunity && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Join a community in the <strong>Community</strong> tab to unlock your Community-Only Chat server!
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
@@ -226,7 +278,7 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
         <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-4">
           <div className="space-y-1.5">
             <div className="text-[10px] font-mono font-bold uppercase text-slate-400">Servers</div>
-            {servers.map((srv) => (
+            {visibleServers.map((srv) => (
               <button
                 key={srv.id}
                 type="button"
@@ -238,7 +290,11 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
-                  <Server className="w-3.5 h-3.5 shrink-0" />
+                  {srv.id === 'srv-sentinel' && !globalChatUnlocked ? (
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Server className="w-3.5 h-3.5 shrink-0" />
+                  )}
                   <span className="truncate">{srv.name}</span>
                 </span>
               </button>
@@ -250,32 +306,45 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
               Channels · {activeServer?.name}
             </div>
             {(activeServer?.channels || []).map((ch) => (
-              <button
-                key={ch}
-                type="button"
-                onClick={() => setActiveChannel(ch)}
-                className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center gap-1.5 cursor-pointer ${
-                  ch === activeChannel
-                    ? 'bg-emerald-50 text-emerald-800 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <Hash className="w-3.5 h-3.5" />
-                <span>{ch}</span>
-              </button>
+              <div key={ch} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveChannel(ch)}
+                  className={`flex-1 px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center gap-1.5 cursor-pointer ${
+                    ch === activeChannel
+                      ? 'bg-emerald-50 text-emerald-800 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Hash className="w-3.5 h-3.5" />
+                  <span>{ch}</span>
+                </button>
+                {!isGlobalServer && canAdminCommunityChat && (activeServer?.channels.length || 0) > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveChannel(ch)}
+                    className="p-1 rounded text-rose-500 hover:bg-rose-50 cursor-pointer"
+                    title="Remove channel"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             ))}
-            <form onSubmit={handleAddChannel} className="flex gap-1 pt-1">
-              <input
-                type="text"
-                value={newChannelName}
-                onChange={(e) => setNewChannelName(e.target.value)}
-                placeholder="+ channel"
-                className="flex-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
-              />
-              <button type="submit" className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[11px] cursor-pointer">
-                Add
-              </button>
-            </form>
+            {!isGlobalServer && canAdminCommunityChat && (
+              <form onSubmit={handleAddChannel} className="flex gap-1 pt-1">
+                <input
+                  type="text"
+                  value={newChannelName}
+                  onChange={(e) => setNewChannelName(e.target.value)}
+                  placeholder="+ channel"
+                  className="flex-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                />
+                <button type="submit" className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[11px] inline-flex items-center gap-0.5 cursor-pointer">
+                  <Plus className="w-3 h-3" /> Add
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
@@ -291,46 +360,78 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-            {channelMessages.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                No messages in #{activeChannel} yet. Say hello!
+          {isGlobalServer && !globalChatUnlocked ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
+              <Lock className="w-8 h-8 text-emerald-600" />
+              <div className="text-sm font-bold text-slate-900">
+                Global Chat with All Opens After {unlockDateLabel} — Stay Connected!
               </div>
-            ) : (
-              channelMessages.map((m) => (
-                <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">
-                      {m.authorName}{' '}
-                      <span className="font-mono font-normal text-[10px] text-emerald-700">
-                        {m.authorHandle}
-                      </span>
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      {new Date(m.createdAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
+              <p className="text-xs text-slate-600 max-w-md">
+                Right now, <strong>Community-Only Chats</strong> are open to all community members. Global chat across the entire Sentinel Official server unlocks after 1st January 2027 (managed by Admin).
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                {channelMessages.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                    No messages in #{activeChannel} yet. Say hello!
                   </div>
-                  <p className="text-slate-700">{m.text}</p>
-                </div>
-              ))
-            )}
-          </div>
+                ) : (
+                  channelMessages.map((m) => (
+                    <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-900">
+                          {m.authorName}{' '}
+                          <span className="font-mono font-normal text-[10px] text-emerald-700">
+                            {m.authorHandle}
+                          </span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {!isGlobalServer && canAdminCommunityChat && m.authorHandle !== userProfile.handle && (
+                            <button
+                              type="button"
+                              onClick={() => handleMute24h(m.authorHandle)}
+                              className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              title="Block member from sending in this channel for 24 hours"
+                            >
+                              <Ban className="w-3 h-3" /> Mute 24h
+                            </button>
+                          )}
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {new Date(m.createdAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-slate-700">{m.text}</p>
+                    </div>
+                  ))
+                )}
+              </div>
 
-          <form onSubmit={handleSend} className="p-3 border-t border-slate-200 bg-slate-50 flex gap-2">
-            <input
-              type="text"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={isSignedIn ? `Message #${activeChannel}...` : 'Sign in to chat...'}
-              className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" /> Send
-            </button>
-          </form>
+              {isMutedInChannel ? (
+                <div className="p-3 border-t border-slate-200 bg-rose-50 text-xs text-rose-700 text-center font-semibold">
+                  You are muted from sending messages in #{activeChannel} for 24 hours.
+                </div>
+              ) : (
+                <form onSubmit={handleSend} className="p-3 border-t border-slate-200 bg-slate-50 flex gap-2">
+                  <input
+                    type="text"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder={isSignedIn ? `Message #${activeChannel}...` : 'Sign in to chat...'}
+                    className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" /> Send
+                  </button>
+                </form>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>
