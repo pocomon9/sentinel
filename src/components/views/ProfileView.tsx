@@ -5,17 +5,25 @@ import {
   Clock,
   Copy,
   Flame,
+  Gift,
   LogOut,
   Sparkles,
   Trophy,
   User,
 } from 'lucide-react';
-import { Community, NetworkathonState, UserProfile } from '../../types/sentinel';
+import {
+  Community,
+  CommunityOpportunity,
+  NetworkathonState,
+  UserProfile,
+} from '../../types/sentinel';
 
 interface ProfileViewProps {
   profile: UserProfile;
   communities: Community[];
   networkathon: NetworkathonState;
+  communityOpportunities?: CommunityOpportunity[];
+  onToggleGiftReceived?: (oppId: string, winId: string) => void;
   isSignedIn: boolean;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -54,6 +62,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   profile,
   communities,
   networkathon,
+  communityOpportunities = [],
+  onToggleGiftReceived,
   isSignedIn,
   onOpenAuth,
   onSignOut,
@@ -387,6 +397,75 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
       </form>
+
+      {/* Permanent Won Gifts & Codes Vault */}
+      {(() => {
+        const myId = (profile.identityKey || '').trim().toLowerCase();
+        const myHandle = (profile.handle || '').trim().toLowerCase();
+        const myGifts = communityOpportunities.flatMap((opp) =>
+          (opp.winners || [])
+            .filter((w) => {
+              const wid = (w.winnerId || '').trim().toLowerCase();
+              return Boolean(wid && (wid === myId || wid === myHandle));
+            })
+            .map((w) => ({ opp, w })),
+        );
+        return (
+          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Gift className="w-4 h-4 text-emerald-600" />
+                My Won Gifts &amp; Codes (Permanent — Never Deleted)
+              </h3>
+              <span className="text-[11px] font-mono text-slate-500">
+                {myGifts.length} Gift(s)
+              </span>
+            </div>
+            {myGifts.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Gifts &amp; reward codes you win in Community or Global Hackathons are saved here permanently.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {myGifts.map(({ opp, w }) => (
+                  <div
+                    key={`${opp.id}-${w.id}`}
+                    className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-slate-900">
+                        {opp.title} — <span className="text-amber-800">{w.rankLabel}</span>
+                      </div>
+                      <div className="text-emerald-700 font-semibold">Prize: {w.prize}</div>
+                      {w.giftSent && w.giftCode && (
+                        <div className="font-mono text-[11px] bg-white border border-emerald-200 px-2 py-0.5 rounded inline-block text-emerald-900 mt-1">
+                          Gift Code / Details: <strong>{w.giftCode}</strong>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-mono">
+                        {w.giftReceived ? 'Gift Received ✓' : w.giftSent ? 'Gift Sent' : 'Pending Gift'}
+                      </span>
+                      {w.giftSent && onToggleGiftReceived && (
+                        <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={w.giftReceived}
+                            onChange={() => onToggleGiftReceived(opp.id, w.id)}
+                            className="accent-white"
+                          />
+                          <span>{w.giftReceived ? 'Received ✓' : 'Tick: Received Gift'}</span>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

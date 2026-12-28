@@ -153,6 +153,7 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
   const [evAudience, setEvAudience] = useState<'community' | 'global'>('community');
   const [evDesc, setEvDesc] = useState('');
   const [evAnnDrafts, setEvAnnDrafts] = useState<Record<string, string>>({});
+  const [evAnnTarget, setEvAnnTarget] = useState<Record<string, string>>({});
 
   const updateCommunity = (
     communityId: string,
@@ -1180,14 +1181,24 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                             </div>
                             <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[10px]">{effectiveStatus}</span>
                           </div>
-                          {ev.announcements.length > 0 && (
+                          {ev.announcements.filter((an) => !an.recipientHandle || canManageEvents || an.recipientHandle === userProfile.handle).length > 0 && (
                             <div className="space-y-1">
-                              {ev.announcements.slice(0, 3).map((an) => (
-                                <div key={an.id} className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex items-center gap-2">
-                                  <Megaphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                  <span>{an.text}</span>
-                                </div>
-                              ))}
+                              {ev.announcements
+                                .filter((an) => !an.recipientHandle || canManageEvents || an.recipientHandle === userProfile.handle)
+                                .slice(0, 5)
+                                .map((an) => (
+                                  <div key={an.id} className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex items-center justify-between gap-2">
+                                    <span className="flex items-center gap-2">
+                                      <Megaphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                      <span>{an.text}</span>
+                                    </span>
+                                    {an.recipientName && (
+                                      <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-mono shrink-0">
+                                        To: {an.recipientName}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
                             </div>
                           )}
                           {onUpdateOpportunities && (
@@ -1245,13 +1256,29 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                                   </div>
                                 </div>
                               ))}
-                              <div className="flex gap-1">
-                                <input type="text" value={evAnnDrafts[ev.id] || ''} onChange={(e) => setEvAnnDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Send announcement (notifies registered members)..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
+                              <div className="flex flex-wrap gap-1.5">
+                                <select
+                                  value={evAnnTarget[ev.id] || 'all'}
+                                  onChange={(e) => setEvAnnTarget((p) => ({ ...p, [ev.id]: e.target.value }))}
+                                  className="px-2 py-1 rounded border border-slate-200 bg-white text-[11px]"
+                                >
+                                  <option value="all">All Participants</option>
+                                  {ev.applicants.map((ap) => (
+                                    <option key={ap.id} value={ap.handle}>
+                                      Only: {ap.name} ({ap.handle})
+                                    </option>
+                                  ))}
+                                </select>
+                                <input type="text" value={evAnnDrafts[ev.id] || ''} onChange={(e) => setEvAnnDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Send announcement (notifies target participant)..." className="flex-1 min-w-[160px] px-2 py-1 rounded border border-slate-200" />
                                 <button type="button" onClick={() => {
                                   const msg = (evAnnDrafts[ev.id] || '').trim();
                                   if (!msg) return;
-                                  onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, announcements: [{ id: `A-${Date.now()}`, text: msg, createdAt: new Date().toLocaleString() }, ...x.announcements] } : x));
-                                  if (onSendNotification) onSendNotification(`${activeCommunity.name}: ${ev.title}`, msg);
+                                  const targetHandle = evAnnTarget[ev.id] && evAnnTarget[ev.id] !== 'all' ? evAnnTarget[ev.id] : undefined;
+                                  const targetUser = targetHandle ? ev.applicants.find((a) => a.handle === targetHandle) : undefined;
+                                  onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, announcements: [{ id: `A-${Date.now()}`, text: msg, createdAt: new Date().toLocaleString(), recipientHandle: targetHandle, recipientName: targetUser?.name }, ...x.announcements] } : x));
+                                  if (onSendNotification && (!targetHandle || targetHandle === userProfile.handle)) {
+                                    onSendNotification(`${activeCommunity.name}: ${ev.title}`, msg);
+                                  }
                                   setEvAnnDrafts((p) => ({ ...p, [ev.id]: '' }));
                                 }} className="px-2.5 py-1 rounded bg-slate-900 text-white cursor-pointer">Announce</button>
                               </div>

@@ -139,7 +139,13 @@ export interface CommunityOpportunity {
   status: 'OPEN' | 'CLOSED' | 'WINNER_ANNOUNCED';
   winnerText?: string;
   winners?: CommunityOpportunityWinner[];
-  announcements: { id: string; text: string; createdAt: string }[];
+  announcements: {
+    id: string;
+    text: string;
+    createdAt: string;
+    recipientHandle?: string;
+    recipientName?: string;
+  }[];
   applicants: CommunityOpportunityApplicant[];
   createdAt: string;
 }

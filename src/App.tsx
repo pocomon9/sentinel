@@ -979,6 +979,21 @@ export const App: React.FC = () => {
                 profile={userProfile}
                 communities={communities}
                 networkathon={networkathon}
+                communityOpportunities={communityOpportunities}
+                onToggleGiftReceived={(oppId, winId) => {
+                  const next = communityOpportunities.map((o) =>
+                    o.id === oppId
+                      ? {
+                          ...o,
+                          winners: (o.winners || []).map((w) =>
+                            w.id === winId ? { ...w, giftReceived: !w.giftReceived } : w,
+                          ),
+                        }
+                      : o,
+                  );
+                  setCommunityOpportunities(next);
+                  saveStored(STORAGE_KEYS.communityOpportunities, next);
+                }}
                 isSignedIn={isSignedIn}
                 onOpenAuth={() => setShowAuthModal(true)}
                 onSignOut={handleSignOut}

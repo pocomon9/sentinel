@@ -61,6 +61,7 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
   const [communityOnly, setCommunityOnly] = useState(false);
   const [applyPitchByOpp, setApplyPitchByOpp] = useState<Record<string, string>>({});
   const [annDraftByOpp, setAnnDraftByOpp] = useState<Record<string, string>>({});
+  const [annTargetByOpp, setAnnTargetByOpp] = useState<Record<string, string>>({});
 
   const joinedCommunity = communities.find((c) => c.joined);
 
@@ -186,21 +187,24 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
     const text = (annDraftByOpp[oppId] || '').trim();
     if (!text) return;
     let targetTitle = '';
+    const targetHandle = annTargetByOpp[oppId] && annTargetByOpp[oppId] !== 'all' ? annTargetByOpp[oppId] : undefined;
+    let targetName: string | undefined;
     onUpdateOpportunities(
       opportunities.map((o) => {
         if (o.id !== oppId) return o;
         targetTitle = o.title;
+        targetName = targetHandle ? o.applicants.find((a) => a.handle === targetHandle)?.name : undefined;
         return {
           ...o,
           announcements: [
-            { id: `OA-${Date.now()}`, text, createdAt: new Date().toLocaleString() },
+            { id: `OA-${Date.now()}`, text, createdAt: new Date().toLocaleString(), recipientHandle: targetHandle, recipientName: targetName },
             ...o.announcements,
           ],
         };
       }),
     );
     setAnnDraftByOpp((prev) => ({ ...prev, [oppId]: '' }));
-    if (onSendNotification && targetTitle) {
+    if (onSendNotification && targetTitle && (!targetHandle || targetHandle === userProfile.handle)) {
       onSendNotification(`Update: ${targetTitle}`, text);
     }
   };
@@ -488,14 +492,24 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
                     onNotify={onSendNotification}
                   />
 
-                  {o.announcements.length > 0 && (
+                  {o.announcements.filter((an) => !an.recipientHandle || isCreator || an.recipientHandle === userProfile.handle).length > 0 && (
                     <div className="space-y-1">
-                      {o.announcements.slice(0, 3).map((an) => (
-                        <div key={an.id} className="p-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 flex items-center gap-2">
-                          <Megaphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{an.text}</span>
-                        </div>
-                      ))}
+                      {o.announcements
+                        .filter((an) => !an.recipientHandle || isCreator || an.recipientHandle === userProfile.handle)
+                        .slice(0, 5)
+                        .map((an) => (
+                          <div key={an.id} className="p-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-2">
+                              <Megaphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              <span>{an.text}</span>
+                            </span>
+                            {an.recipientName && (
+                              <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-mono shrink-0">
+                                To: {an.recipientName}
+                              </span>
+                            )}
+                          </div>
+                        ))}
                     </div>
                   )}
 
@@ -565,15 +579,27 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
                         </div>
                       ))}
 
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <select
+                          value={annTargetByOpp[o.id] || 'all'}
+                          onChange={(e) => setAnnTargetByOpp((p) => ({ ...p, [o.id]: e.target.value }))}
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px]"
+                        >
+                          <option value="all">All Participants</option>
+                          {o.applicants.map((ap) => (
+                            <option key={ap.id} value={ap.handle}>
+                              Only: {ap.name} ({ap.handle})
+                            </option>
+                          ))}
+                        </select>
                         <input
                           type="text"
                           value={annDraftByOpp[o.id] || ''}
                           onChange={(e) =>
                             setAnnDraftByOpp((prev) => ({ ...prev, [o.id]: e.target.value }))
                           }
-                          placeholder="Send announcement (notifies registered members)..."
-                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200"
+                          placeholder="Send announcement (notifies target participant)..."
+                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-200"
                         />
                         <button
                           type="button"
