@@ -59,6 +59,9 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
   onTriggerAlert,
 }) => {
   const [activeId, setActiveId] = useState<SocialPlatform['id']>('whatsapp');
+  const [discordServerId, setDiscordServerId] = useState<string>(() => {
+    try { return localStorage.getItem('sentinel_discord_server_id') || ''; } catch { return ''; }
+  });
   const active = PLATFORMS.find((p) => p.id === activeId) || PLATFORMS[0];
 
   const openPopout = (p: SocialPlatform) => {
@@ -192,6 +195,35 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
               Open in New Tab
             </a>
           </div>
+          {active.id === 'discord' && (
+            <div className="max-w-lg mx-auto pt-4 border-t border-slate-200 space-y-3 text-left">
+              <div className="text-xs font-bold text-slate-900">
+                Embed Your Discord Server Widget Directly Here
+              </div>
+              <p className="text-[11px] text-slate-600">
+                In your Discord Server: <strong>Server Settings → Widget → Enable Server Widget</strong>, then paste your <strong>Server ID</strong> below to show live online members &amp; Join button inside Sentinel:
+              </p>
+              <input
+                type="text"
+                value={discordServerId}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/[^0-9]/g, '');
+                  setDiscordServerId(v);
+                  try { localStorage.setItem('sentinel_discord_server_id', v); } catch {}
+                }}
+                placeholder="Paste Discord Server ID (e.g. 123456789012345678)"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono"
+              />
+              {discordServerId && (
+                <iframe
+                  title="Discord Server Widget"
+                  src={`https://discord.com/widget?id=${discordServerId}&theme=dark`}
+                  className="w-full h-80 rounded-xl border border-slate-200"
+                  sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
