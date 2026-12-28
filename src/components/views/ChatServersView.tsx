@@ -137,6 +137,9 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
   const isGlobalServer = activeServer?.id === 'srv-sentinel';
   const globalChatUnlocked = Boolean(siteChatConfig?.globalChatEnabled);
   const unlockDateLabel = siteChatConfig?.globalChatUnlockDate || '2027-01-01';
+  const lockedMessage =
+    siteChatConfig?.globalChatLockedMessage?.trim() ||
+    `Global Chat with All Opens After ${unlockDateLabel} — Stay Connected!`;
   const muteUntil = activeServer?.mutedUsers?.[activeChannel]?.[userProfile.handle] || 0;
   const isMutedInChannel = muteUntil > Date.now();
 
@@ -364,7 +367,7 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
               <Lock className="w-8 h-8 text-emerald-600" />
               <div className="text-sm font-bold text-slate-900">
-                Global Chat with All Opens After {unlockDateLabel} — Stay Connected!
+                {lockedMessage}
               </div>
               <p className="text-xs text-slate-600 max-w-md">
                 Right now, <strong>Community-Only Chats</strong> are open to all community members. Global chat across the entire Sentinel Official server unlocks after 1st January 2027 (managed by Admin).

@@ -415,6 +415,7 @@ export interface SiteAdminAdsConfig {
 export interface SiteChatConfig {
   globalChatEnabled: boolean;
   globalChatUnlockDate?: string;
+  globalChatLockedMessage?: string;
   officialChannels?: string[];
   clearGlobalBeforeMs?: number;
 }
