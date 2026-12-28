@@ -160,13 +160,39 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
             </button>
           </div>
         </div>
-        <iframe
-          key={active.id}
-          src={active.url}
-          title={active.name}
-          className="w-full h-[65vh] bg-slate-100 border-0"
-          sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-        />
+        <div className="p-8 text-center space-y-4 bg-gradient-to-b from-slate-50 to-white">
+          <div className={`w-14 h-14 mx-auto rounded-2xl ${active.color} flex items-center justify-center shadow-md`}>
+            <MessageCircle className="w-7 h-7" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h3 className="text-base font-bold text-slate-900">
+              Launch {active.name}
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {active.name} blocks in-page <span className="font-mono">iframe</span> embedding using{' '}
+              <span className="font-mono">X-Frame-Options / CSP</span> browser security headers. Open it in a dedicated app window below to log in and use your account safely.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openPopout(active)}
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shadow-sm"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Open {active.name} App Window
+            </button>
+            <a
+              href={active.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onMarkChecked(active.id)}
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              Open in New Tab
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
