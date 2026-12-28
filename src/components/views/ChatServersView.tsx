@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Ban, Clock, Hash, Lock, MessageSquare, Plus, Send, Server, Trash2 } from 'lucide-react';
+import { Ban, Hash, Lock, MessageSquare, Plus, Search, Send, Server, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import {
   ChatMessage,
   ChatServer,
@@ -34,6 +34,21 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     myCommunityMember?.role === 'Regional Leader' ||
     myCommunityMember?.role === 'Admin' ||
     myCommunityMember?.role === 'Moderator';
+  const canDeleteChannel =
+    myCommunityMember?.role === 'Admin' ||
+    myCommunityMember?.role === 'Community Leader' ||
+    myCommunityMember?.role === 'Regional Leader';
+
+  const [p2pQuery, setP2pQuery] = useState('');
+  const [p2pResults, setP2pResults] = useState<{ id: string; name: string; handle: string }[]>([]);
+  const [p2pPeers, setP2pPeers] = useState<{ id: string; name: string; handle: string }[]>(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem('sentinel_p2p_peers_v1') || '[]');
+      return Array.isArray(p) ? p : [];
+    } catch {
+      return [];
+    }
+  });
 
   const officialChannels =
     siteChatConfig?.officialChannels && siteChatConfig.officialChannels.length > 0
@@ -87,12 +102,26 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     }
   });
 
-  // Visible servers: ONLY user's joined community server + Sentinel Official (Global)
+  // Visible servers: ONLY user's joined community server + Sentinel Official (Global) + P2P Direct Chats
   const visibleServers: ChatServer[] = [];
   if (communityDefaultServer) {
     const storedComm = servers.find((s) => s.id === communityDefaultServer.id);
     visibleServers.push(storedComm || communityDefaultServer);
   }
+  p2pPeers.forEach((peer) => {
+    const pair = [userProfile.identityKey || userProfile.handle, peer.id || peer.handle]
+      .map((x) => x.trim().toLowerCase())
+      .sort()
+      .join('__');
+    visibleServers.push({
+      id: `p2p-${pair}`,
+      name: `P2P: ${peer.name} (${peer.id})`,
+      inviteCode: peer.id,
+      ownerHandle: peer.handle,
+      channels: ['direct'],
+      createdAt: '',
+    });
+  });
   visibleServers.push(officialServer);
 
   const [activeServerId, setActiveServerId] = useState(visibleServers[0]?.id || 'srv-sentinel');
@@ -135,6 +164,7 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
   }, [apiBase]);
 
   const isGlobalServer = activeServer?.id === 'srv-sentinel';
+  const isP2PServer = String(activeServer?.id || '').startsWith('p2p-');
   const globalChatUnlocked = Boolean(siteChatConfig?.globalChatEnabled);
   const unlockDateLabel = siteChatConfig?.globalChatUnlockDate || '2027-01-01';
   const lockedMessage =
@@ -204,7 +234,7 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
   };
 
   const handleRemoveChannel = (ch: string) => {
-    if (isGlobalServer || !canAdminCommunityChat || !activeServer || activeServer.channels.length <= 1) return;
+    if (isGlobalServer || isP2PServer || !canDeleteChannel || !activeServer || activeServer.channels.length <= 1) return;
     const baseList = servers.some((s) => s.id === activeServer.id)
       ? servers
       : [...servers, activeServer];
@@ -246,6 +276,46 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
     }
   };
 
+  const handleSearchP2P = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = p2pQuery.trim();
+    if (!q) return;
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
+    if (apiBase) {
+      try {
+        const res = await fetch(`${apiBase.replace(/\/$/, '')}/api/users/find?q=${encodeURIComponent(q)}`, { cache: 'no-store' });
+        if (res.ok) {
+          const d = await res.json();
+          if (Array.isArray(d.users) && d.users.length > 0) {
+            setP2pResults(d.users);
+            return;
+          }
+        }
+      } catch {}
+    }
+    // Fallback: allow opening direct P2P room by exact Sentinel ID (SNT-...)
+    setP2pResults([{ id: q.toUpperCase(), name: q.toUpperCase(), handle: `@${q.toLowerCase()}.snt` }]);
+  };
+
+  const openP2PChat = (peer: { id: string; name: string; handle: string }) => {
+    if (!p2pPeers.some((p) => p.id.toLowerCase() === peer.id.toLowerCase())) {
+      const next = [peer, ...p2pPeers];
+      setP2pPeers(next);
+      localStorage.setItem('sentinel_p2p_peers_v1', JSON.stringify(next));
+    }
+    const pair = [userProfile.identityKey || userProfile.handle, peer.id || peer.handle]
+      .map((x) => x.trim().toLowerCase())
+      .sort()
+      .join('__');
+    setActiveServerId(`p2p-${pair}`);
+    setActiveChannel('direct');
+    setP2pResults([]);
+    setP2pQuery('');
+  };
+
   const clearGlobalBefore = siteChatConfig?.clearGlobalBeforeMs || 0;
   const channelMessages = messages.filter((m) => {
     if (m.serverId !== activeServer?.id || m.channel !== activeChannel) return false;
@@ -259,14 +329,14 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-emerald-600" />
-            Community Chats &amp; Sentinel Official
+            Community Chats, P2P Direct &amp; Sentinel Official
           </h2>
           <p className="text-xs text-slate-600">
-            Community-only chats are open now (1-month retention). Global chat opens after 1st January 2027 — stay connected!
+            <strong>Decentralized Safest Chat:</strong> Community chats (1-month retention), P2P Direct Chats by Sentinel ID (24h auto-delete), and Sentinel Official.
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-mono text-emerald-800 inline-flex items-center gap-1">
-          <Clock className="w-3 h-3" /> {isGlobalServer ? 'Global · Admin Controlled' : 'Community · 1-Month Auto-Delete'}
+          <ShieldCheck className="w-3.5 h-3.5" /> {isP2PServer ? 'P2P Direct · 24h Auto-Delete' : isGlobalServer ? 'Global · Admin Controlled' : 'Community · 1-Month Auto-Delete'}
         </span>
       </div>
 
@@ -305,6 +375,41 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
           </div>
 
           <div className="space-y-1.5 pt-2 border-t border-slate-100">
+            <div className="text-[10px] font-mono font-bold uppercase text-emerald-700 flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3" /> P2P Direct Chat (24h Auto-Delete)
+            </div>
+            <form onSubmit={handleSearchP2P} className="flex gap-1">
+              <input
+                type="text"
+                value={p2pQuery}
+                onChange={(e) => setP2pQuery(e.target.value)}
+                placeholder="Find by SNT-ID or Name..."
+                className="flex-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-mono"
+              />
+              <button type="submit" className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] cursor-pointer" title="Find user">
+                <Search className="w-3 h-3" />
+              </button>
+            </form>
+            {p2pResults.length > 0 && (
+              <div className="space-y-1">
+                {p2pResults.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => openP2PChat(u)}
+                    className="w-full px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-left text-[11px] flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="font-semibold text-emerald-950 truncate">{u.name}</span>
+                    <span className="font-mono text-[10px] text-emerald-700 inline-flex items-center gap-1">
+                      <UserCheck className="w-3 h-3" /> {u.id}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-slate-100">
             <div className="text-[10px] font-mono font-bold uppercase text-slate-400">
               Channels · {activeServer?.name}
             </div>
@@ -322,19 +427,19 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
                   <Hash className="w-3.5 h-3.5" />
                   <span>{ch}</span>
                 </button>
-                {!isGlobalServer && canAdminCommunityChat && (activeServer?.channels.length || 0) > 1 && (
+                {!isGlobalServer && !isP2PServer && canDeleteChannel && (activeServer?.channels.length || 0) > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveChannel(ch)}
                     className="p-1 rounded text-rose-500 hover:bg-rose-50 cursor-pointer"
-                    title="Remove channel"
+                    title="Remove channel (Admin Only)"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
                 )}
               </div>
             ))}
-            {!isGlobalServer && canAdminCommunityChat && (
+            {!isGlobalServer && !isP2PServer && canAdminCommunityChat && (
               <form onSubmit={handleAddChannel} className="flex gap-1 pt-1">
                 <input
                   type="text"
