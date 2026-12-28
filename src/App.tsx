@@ -833,29 +833,6 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-4">
-          {showNotifPrompt && !alertsEnabled && (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
-              <span>
-                <strong>Enable Phone &amp; PC Notifications:</strong> Allow notifications to get live popup &amp; badge alerts for announcements and messages.
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleEnableAlerts}
-                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
-                >
-                  Allow Notifications
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNotifPrompt(false)}
-                  className="px-2 py-1 text-slate-500 hover:text-slate-800 cursor-pointer"
-                >
-                  Later
-                </button>
-              </div>
-            </div>
-          )}
           {activeTab !== 'communities' &&
             (partnerSubdomain ||
               demoAds ||
@@ -1158,6 +1135,50 @@ export const App: React.FC = () => {
 
       {portalMode === 'user' && (
         <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      )}
+
+      {/* Startup Notification Permission Popup (Every Startup Until Granted) */}
+      {showNotifPrompt && !alertsEnabled && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 animate-pop-in">
+            <div className="flex items-center gap-3">
+              <img src="/icon-192.png" alt="Sentinel" className="w-10 h-10 rounded-xl shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Enable Sentinel Notifications
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Get instant alerts for announcements, gifts &amp; messages
+                </p>
+              </div>
+            </div>
+            {typeof Notification !== 'undefined' && Notification.permission === 'denied' ? (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                Notifications are currently blocked by your browser. Click the site settings/lock icon in the address bar and set <strong>Notifications → Allow</strong>, then reload.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-600">
+                Allow notifications on your phone or PC so you never miss community events, winner announcements, or gift codes.
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleEnableAlerts}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Allow Notifications
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNotifPrompt(false)}
+                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Not Now
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* In-App Popup Notification Toast */}
