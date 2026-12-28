@@ -64,9 +64,9 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Apply for Sentinel Roles',
     subtitle: '11 open platform roles across Core, Regional, Tech, Events & Media',
   },
-  'social-media': {
-    title: 'Social Media Hub',
-    subtitle: 'WhatsApp, Instagram, X (Twitter), Discord & Reddit in one place',
+  chat: {
+    title: 'Chat & Servers',
+    subtitle: 'Create servers, join channels & chat live with your Sentinel account',
   },
   hackathons: {
     title: 'Hackathons & Community Wars',

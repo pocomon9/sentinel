@@ -37,16 +37,22 @@ interface NavItem {
   dot?: boolean;
 }
 
-const USER_NAV: NavItem[] = [
+const COMMUNITY_NAV: NavItem[] = [
   { id: 'communities', label: 'Community', icon: Users, dot: true },
+  { id: 'chat', label: 'Chat & Servers', icon: MessageCircle, badge: '24h' },
   { id: 'teams', label: 'Teams', icon: Briefcase },
-  { id: 'hackathon-teams', label: 'Hackathon Teams', icon: Trophy, badge: 'Manage' },
+];
+
+const HACKATHON_NAV: NavItem[] = [
   { id: 'hackathons', label: 'Hackathons & Wars', icon: Trophy, badge: 'Live' },
+  { id: 'hackathon-teams', label: 'Hackathon Teams', icon: Trophy, badge: 'Manage' },
   { id: 'join-hackathon', label: 'Join Hackathon', icon: Sparkles, badge: 'Open' },
   { id: 'opportunities', label: 'Earn & Opportunities', icon: Coins },
   { id: 'host-opportunity', label: 'Host Opportunity', icon: PlusCircle, badge: 'Create' },
+];
+
+const ACCOUNT_NAV: NavItem[] = [
   { id: 'apply-roles', label: 'Apply for Roles', icon: Award, badge: '11' },
-  { id: 'social-media', label: 'Social Media', icon: MessageCircle, dot: true },
   { id: 'profile', label: 'Profile & Points', icon: User },
   { id: 'about', label: 'About', icon: BookOpen },
 ];
@@ -63,23 +69,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   unreadAnnouncements,
-  unreadSocial = 0,
   navTabConfigs,
 }) => {
-  const iconMap = new Map(USER_NAV.map((n) => [n.id, n]));
-  const configuredIds = new Set((navTabConfigs || []).map((c) => c.id));
-  const resolvedUserNav: NavItem[] =
-    navTabConfigs && navTabConfigs.length > 0
-      ? [
-          ...navTabConfigs
-            .filter((c) => c.visible !== false && iconMap.has(c.id))
-            .map((c) => {
-              const base = iconMap.get(c.id)!;
-              return { ...base, label: c.label || base.label, badge: c.badge ?? base.badge };
-            }),
-          ...USER_NAV.filter((n) => !configuredIds.has(n.id)),
-        ]
-      : USER_NAV;
+  const cfgMap = new Map((navTabConfigs || []).map((c) => [c.id, c]));
+  const resolveGroup = (items: NavItem[]): NavItem[] =>
+    items
+      .filter((item) => cfgMap.get(item.id)?.visible !== false)
+      .map((item) => {
+        const cfg = cfgMap.get(item.id);
+        return cfg ? { ...item, label: cfg.label || item.label, badge: cfg.badge ?? item.badge } : item;
+      });
+  const communityItems = resolveGroup(COMMUNITY_NAV);
+  const hackathonItems = resolveGroup(HACKATHON_NAV);
+  const accountItems = resolveGroup(ACCOUNT_NAV);
   const renderNavGroup = (title: string, items: NavItem[]) => (
     <div className="mb-5">
       <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-500/60">
@@ -112,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>{item.label}</span>
               </span>
               <span className="flex items-center gap-1.5">
-                {item.dot && ((item.id === 'social-media' && unreadSocial > 0) || (item.id !== 'social-media' && unreadAnnouncements > 0)) && (
+                {item.dot && unreadAnnouncements > 0 && (
                   <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                 )}
                 {item.badge && (
@@ -175,7 +177,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Sections */}
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        {renderNavGroup('Workspace', resolvedUserNav)}
+        {renderNavGroup('Community & Chat', communityItems)}
+        {renderNavGroup('Hackathons & Earning', hackathonItems)}
+        {renderNavGroup('Careers & Profile', accountItems)}
         {renderNavGroup('Streaming Portals', STREAMING_NAV)}
       </div>
 

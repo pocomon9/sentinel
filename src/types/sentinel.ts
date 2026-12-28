@@ -7,7 +7,7 @@ export type NavTab =
   | 'opportunities'
   | 'host-opportunity'
   | 'apply-roles'
-  | 'social-media'
+  | 'chat'
   | 'hackathons'
   | 'join-hackathon'
   | 'movies'
@@ -148,6 +148,25 @@ export interface CommunityOpportunity {
     recipientName?: string;
   }[];
   applicants: CommunityOpportunityApplicant[];
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  serverId: string;
+  channel: string;
+  authorName: string;
+  authorHandle: string;
+  text: string;
+  createdAtMs: number;
+}
+
+export interface ChatServer {
+  id: string;
+  name: string;
+  inviteCode: string;
+  ownerHandle: string;
+  channels: string[];
   createdAt: string;
 }
 

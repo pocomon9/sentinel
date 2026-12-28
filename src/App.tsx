@@ -8,7 +8,7 @@ import { TeamsView } from './components/views/TeamsView';
 import { OpportunitiesView } from './components/views/OpportunitiesView';
 import { HostOpportunityView } from './components/views/HostOpportunityView';
 import { ApplyRolesView } from './components/views/ApplyRolesView';
-import { SocialMediaView } from './components/views/SocialMediaView';
+import { ChatServersView } from './components/views/ChatServersView';
 import { HackathonsView } from './components/views/HackathonsView';
 import { HackathonJoinView } from './components/views/HackathonJoinView';
 import { HackathonTeamsView } from './components/views/HackathonTeamsView';
@@ -162,11 +162,6 @@ export const App: React.FC = () => {
     () => typeof Notification !== 'undefined' && Notification.permission !== 'granted',
   );
   const [popupAlert, setPopupAlert] = useState<{ title: string; body: string } | null>(null);
-  const [socialAlerts, setSocialAlerts] = useState<Record<string, number>>(() =>
-    loadStored('sentinel_social_alerts_v1', {}),
-  );
-
-  const totalSocialAlerts = Object.values(socialAlerts).reduce((a, b) => a + b, 0);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -782,7 +777,7 @@ export const App: React.FC = () => {
     return true;
   });
 
-  const totalAppBadge = visibleAnnouncements.length + totalSocialAlerts;
+  const totalAppBadge = visibleAnnouncements.length;
   useEffect(() => {
     const nav = navigator as Navigator & {
       setAppBadge?: (n?: number) => Promise<void>;
@@ -805,7 +800,6 @@ export const App: React.FC = () => {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         unreadAnnouncements={visibleAnnouncements.length}
-        unreadSocial={totalSocialAlerts}
         navTabConfigs={siteConfig.navTabs}
       />
 
@@ -829,7 +823,6 @@ export const App: React.FC = () => {
           onInstallApp={handleInstallApp}
           onEnableAlerts={handleEnableAlerts}
           alertsEnabled={alertsEnabled}
-          socialAlertCount={totalSocialAlerts}
         />
 
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-4">
@@ -919,20 +912,12 @@ export const App: React.FC = () => {
               />
             )}
 
-            {activeTab === 'social-media' && (
-              <SocialMediaView
-                socialAlerts={socialAlerts}
-                onMarkChecked={(pid) => {
-                  const next = { ...socialAlerts, [pid]: 0 };
-                  setSocialAlerts(next);
-                  saveStored('sentinel_social_alerts_v1', next);
-                }}
-                onTriggerAlert={(pid, pname) => {
-                  const next = { ...socialAlerts, [pid]: (socialAlerts[pid] || 0) + 1 };
-                  setSocialAlerts(next);
-                  saveStored('sentinel_social_alerts_v1', next);
-                  sendBrowserNotification(`${pname} Reminder`, `New activity/message check reminder on ${pname}`);
-                }}
+            {activeTab === 'chat' && (
+              <ChatServersView
+                userProfile={userProfile}
+                isSignedIn={isSignedIn}
+                onRequireAuth={() => setShowAuthModal(true)}
+                apiBase={API_BASE}
               />
             )}
 
