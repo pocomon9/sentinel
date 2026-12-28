@@ -5,6 +5,8 @@ import {
   ExternalLink,
   Globe,
   Megaphone,
+  Plus,
+  Search,
   Sparkles,
 } from 'lucide-react';
 import { GlobalTeam, NavTab, NetworkathonState } from '../../types/sentinel';
@@ -33,6 +35,7 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
   onNavigateTab,
 }) => {
   const [adminOpportunities, setAdminOpportunities] = useState<AdminOpportunity[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const activeTeams = teams.filter(
     (t) => t.status === 'verified' && t.isActiveNow,
   );
@@ -55,8 +58,34 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
     };
   }, [apiBase]);
 
+  const filteredOpps = adminOpportunities.filter((o) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return `${o.title} ${o.category} ${o.description || ''} ${o.dates}`.toLowerCase().includes(q);
+  });
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search opportunities, hackathons, categories..."
+            className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigateTab('host-opportunity')}
+          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Host / Create Opportunity
+        </button>
+      </div>
       {/* Main Earn Opportunity — Earn via Posts + sentiniel.info */}
       <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -116,13 +145,13 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
       </div>
 
       {/* Live Admin-Published Opportunities */}
-      {adminOpportunities.length > 0 && (
+      {filteredOpps.length > 0 && (
         <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
           <h3 className="text-sm font-semibold text-slate-900">
             Admin-Published Opportunities (Live Sync)
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {adminOpportunities.map((opp) => (
+            {filteredOpps.map((opp) => (
               <div
                 key={opp.id}
                 className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs"

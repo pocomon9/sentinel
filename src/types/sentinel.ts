@@ -5,6 +5,8 @@ export type NavTab =
   | 'teams'
   | 'hackathon-teams'
   | 'opportunities'
+  | 'host-opportunity'
+  | 'apply-roles'
   | 'hackathons'
   | 'join-hackathon'
   | 'movies'
@@ -79,11 +81,69 @@ export interface HackathonApplication {
 export type NodeStatus = 'active' | 'paused' | 'syncing';
 
 export type CommunityRole =
-  | 'Regional Leader'
   | 'Community Leader'
+  | 'Admin'
+  | 'Moderator'
+  | 'Coordinator'
+  | 'Contributor'
   | 'Community Promoter'
   | 'Community Media Manager'
+  | 'Regional Leader'
   | 'Member';
+
+export interface CommunityAdminPermissions {
+  canManageMembers: boolean;
+  canAssignRoles: boolean;
+  canManageEvents: boolean;
+  canModerate: boolean;
+  canPost: boolean;
+}
+
+export interface CommunityOpportunityApplicant {
+  id: string;
+  name: string;
+  handle: string;
+  email: string;
+  pitch: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  appliedAt: string;
+}
+
+export interface CommunityOpportunity {
+  id: string;
+  communityId?: string;
+  communityName?: string;
+  communityOnly: boolean;
+  title: string;
+  category: string;
+  dates: string;
+  prize: string;
+  description: string;
+  creatorHandle: string;
+  creatorName: string;
+  status: 'OPEN' | 'CLOSED' | 'WINNER_ANNOUNCED';
+  winnerText?: string;
+  announcements: { id: string; text: string; createdAt: string }[];
+  applicants: CommunityOpportunityApplicant[];
+  createdAt: string;
+}
+
+export interface PlatformRoleApplication {
+  id: string;
+  roleTitle: string;
+  communitySize: string;
+  name: string;
+  email: string;
+  phone: string;
+  whatCanProvide: string;
+  expectations: string;
+  country: string;
+  state: string;
+  city: string;
+  applicantHandle?: string;
+  submittedAt: string;
+  status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+}
 
 export interface TeamOpportunityPost {
   id: string;
@@ -167,6 +227,9 @@ export interface Community {
   visibility: 'public' | 'private';
   inviteCode: string;
   accentColor: string;
+  logoUrl?: string;
+  allowMemberPosts?: boolean;
+  adminPermissions?: CommunityAdminPermissions;
   joined: boolean;
   verified?: boolean;
   rank: number;
@@ -296,6 +359,15 @@ export interface SiteRewardConfig {
   costPoints: number;
 }
 
+export interface SiteAdminAdsConfig {
+  enabled: boolean;
+  sharePercent: number;
+  banner728x90?: string;
+  banner320x50?: string;
+  banner468x60?: string;
+  nativeAdUrl?: string;
+}
+
 export interface SiteConfig {
   navTabs: SiteNavTabConfig[];
   heroHackathon: {
@@ -323,4 +395,5 @@ export interface SiteConfig {
     welcomeSubtitle: string;
   };
   rewards: SiteRewardConfig[];
+  adminAds?: SiteAdminAdsConfig;
 }

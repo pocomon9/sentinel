@@ -21,6 +21,7 @@ import {
 import {
   AdminAnnouncement,
   Community,
+  CommunityOpportunity,
   CommunityRole,
   UserProfile,
 } from '../../types/sentinel';
@@ -29,15 +30,24 @@ interface CommunityHubViewProps {
   communities: Community[];
   announcements: AdminAnnouncement[];
   userProfile: UserProfile;
+  isSignedIn: boolean;
+  onRequireAuth: () => void;
   onUpdateCommunities: (next: Community[]) => void;
+  communityOpportunities?: CommunityOpportunity[];
+  onUpdateOpportunities?: (next: CommunityOpportunity[]) => void;
+  onSendNotification?: (title: string, message: string) => void;
 }
 
 type HubMode = 'workspace' | 'discover';
-type CommunitySubTab = 'feed' | 'members' | 'manage';
+type CommunitySubTab = 'feed' | 'events' | 'members' | 'manage';
 
 const ROLE_COLORS: Record<CommunityRole, string> = {
   'Regional Leader': 'bg-amber-50 text-amber-700 border-amber-200',
   'Community Leader': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Admin: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  Moderator: 'bg-rose-50 text-rose-700 border-rose-200',
+  Coordinator: 'bg-teal-50 text-teal-700 border-teal-200',
+  Contributor: 'bg-cyan-50 text-cyan-700 border-cyan-200',
   'Community Promoter': 'bg-sky-50 text-sky-700 border-sky-200',
   'Community Media Manager': 'bg-violet-50 text-violet-700 border-violet-200',
   Member: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -54,7 +64,12 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
   communities,
   announcements,
   userProfile,
+  isSignedIn,
+  onRequireAuth,
   onUpdateCommunities,
+  communityOpportunities = [],
+  onUpdateOpportunities,
+  onSendNotification,
 }) => {
   const joinedCommunity = useMemo(
     () => communities.find((c) => c.joined),
@@ -106,11 +121,33 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
     );
   }, [activeCommunity, userProfile.handle]);
 
+  const myRole = myMemberRecord?.role;
+  const isLeader = myRole === 'Community Leader' || myRole === 'Regional Leader';
+  const isAdmin = myRole === 'Admin';
+  const adminPerms = activeCommunity?.adminPermissions ?? {
+    canManageMembers: true,
+    canAssignRoles: true,
+    canManageEvents: true,
+    canModerate: true,
+    canPost: true,
+  };
+  const canAssignRoles = isLeader || (isAdmin && adminPerms.canAssignRoles);
+  const canRemoveOrBan = isLeader || myRole === 'Moderator' || (isAdmin && adminPerms.canManageMembers);
+  const canManageEvents = isLeader || myRole === 'Coordinator' || (isAdmin && adminPerms.canManageEvents);
   const canManage =
-    myMemberRecord?.role === 'Regional Leader' ||
-    myMemberRecord?.role === 'Community Leader' ||
-    myMemberRecord?.role === 'Community Promoter' ||
-    myMemberRecord?.role === 'Community Media Manager';
+    isLeader ||
+    isAdmin ||
+    myRole === 'Moderator' ||
+    myRole === 'Coordinator' ||
+    myRole === 'Community Promoter' ||
+    myRole === 'Community Media Manager';
+
+  const [evTitle, setEvTitle] = useState('');
+  const [evDates, setEvDates] = useState('');
+  const [evPrize, setEvPrize] = useState('');
+  const [evDesc, setEvDesc] = useState('');
+  const [evWinnerDrafts, setEvWinnerDrafts] = useState<Record<string, string>>({});
+  const [evAnnDrafts, setEvAnnDrafts] = useState<Record<string, string>>({});
 
   const updateCommunity = (
     communityId: string,
@@ -134,6 +171,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
 
   const handleCreateCommunity = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
     if (joinedCommunity) return;
     const trimmed = newName.trim();
     if (!trimmed) return;
@@ -211,6 +252,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
   };
 
   const handleJoinCommunity = (communityId: string) => {
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
     if (joinedCommunity && joinedCommunity.id !== communityId) {
       setRuleAlert(
         `1-Community Rule: You are already in "${joinedCommunity.name}". Leave it first to join another community.`,
@@ -258,6 +303,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
 
   const handleJoinByInvite = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
     if (joinedCommunity) {
       setInviteFeedback(
         `1-Community Rule: Leave "${joinedCommunity.name}" first before joining via invite.`,
@@ -537,9 +586,17 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
             <div className="p-5 -mt-6 relative flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="flex items-end gap-3.5">
                 <div
-                  className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${activeCommunity.accentColor} border-4 border-white flex items-center justify-center text-base font-bold text-white shrink-0 shadow-md`}
+                  className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${activeCommunity.accentColor} border-4 border-white flex items-center justify-center text-base font-bold text-white shrink-0 shadow-md overflow-hidden`}
                 >
-                  {activeCommunity.name.slice(0, 2).toUpperCase()}
+                  {activeCommunity.logoUrl ? (
+                    <img
+                      src={activeCommunity.logoUrl}
+                      alt={activeCommunity.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    activeCommunity.name.slice(0, 2).toUpperCase()
+                  )}
                 </div>
                 <div className="pt-2">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -608,6 +665,7 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                   {(
                     [
                       { id: 'feed', label: 'Channels', icon: Hash },
+                      { id: 'events', label: 'Events', icon: Megaphone },
                       { id: 'members', label: 'Roles', icon: Shield },
                       { id: 'manage', label: 'Manage', icon: Settings },
                     ] as const
@@ -899,7 +957,7 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                           {m.joinedAt}
                         </td>
                         <td className="py-3">
-                          {canManage && m.role !== 'Regional Leader' ? (
+                          {canAssignRoles && m.role !== 'Regional Leader' && (isLeader || (m.role !== 'Community Leader' && m.role !== 'Admin')) ? (
                             <select
                               value={m.role}
                               onChange={(e) =>
@@ -910,7 +968,11 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                               }
                               className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-emerald-600"
                             >
-                              <option value="Community Leader">Community Leader</option>
+                              {isLeader && <option value="Community Leader">Community Leader</option>}
+                              {isLeader && <option value="Admin">Admin</option>}
+                              <option value="Moderator">Moderator</option>
+                              <option value="Coordinator">Coordinator</option>
+                              <option value="Contributor">Contributor</option>
                               <option value="Community Promoter">Community Promoter</option>
                               <option value="Community Media Manager">Community Media Manager</option>
                               <option value="Member">Member</option>
@@ -924,7 +986,7 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                           )}
                         </td>
                         <td className="py-3 text-right">
-                          {canManage && m.role !== 'Regional Leader' ? (
+                          {canRemoveOrBan && m.role !== 'Regional Leader' && m.role !== 'Community Leader' ? (
                             <button
                               type="button"
                               onClick={() => handleToggleBan(m.id)}
@@ -934,7 +996,7 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                                   : 'bg-rose-500/15 text-rose-700 hover:bg-rose-500/25'
                               }`}
                             >
-                              {m.status === 'banned' ? 'Unban' : 'Ban'}
+                              {m.status === 'banned' ? 'Unban' : 'Ban / Remove'}
                             </button>
                           ) : (
                             <span className="text-[11px] font-mono text-slate-500">
@@ -950,12 +1012,251 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
             </div>
           )}
 
+          {/* Community Events & Opportunities (Community-Only) */}
+          {subTab === 'events' && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                <strong>Community-Only Opportunities &amp; Ad Rights:</strong> Community Hub is ad-free. All community events, sponsorships, and ad rights belong <strong>100% to the Community Owners</strong>, and community-only opportunities are visible exclusively to members of <strong>{activeCommunity.name}</strong>.
+              </div>
+
+              {canManageEvents && onUpdateOpportunities && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!isSignedIn) { onRequireAuth(); return; }
+                    if (!evTitle.trim() || !evDesc.trim()) return;
+                    const created: CommunityOpportunity = {
+                      id: `COMM-EV-${Date.now().toString(36).toUpperCase()}`,
+                      communityId: activeCommunity.id,
+                      communityName: activeCommunity.name,
+                      communityOnly: true,
+                      title: evTitle.trim(),
+                      category: 'Community Hackathon',
+                      dates: evDates.trim() || 'Open Now',
+                      prize: evPrize.trim() || 'Community Rewards',
+                      description: evDesc.trim(),
+                      creatorHandle: userProfile.handle,
+                      creatorName: userProfile.displayName,
+                      status: 'OPEN',
+                      announcements: [],
+                      applicants: [],
+                      createdAt: new Date().toISOString(),
+                    };
+                    onUpdateOpportunities([created, ...communityOpportunities]);
+                    if (onSendNotification) {
+                      onSendNotification(`${activeCommunity.name} Event`, `${created.title} is now open!`);
+                    }
+                    setEvTitle('');
+                    setEvDates('');
+                    setEvPrize('');
+                    setEvDesc('');
+                  }}
+                  className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5 text-xs"
+                >
+                  <div className="font-bold text-slate-900">Publish Community Hackathon / Event</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} required placeholder="Event / Hackathon Title *" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                    <input type="text" value={evDates} onChange={(e) => setEvDates(e.target.value)} placeholder="Dates (e.g. Jan 10 – Jan 15)" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                    <input type="text" value={evPrize} onChange={(e) => setEvPrize(e.target.value)} placeholder="Prize / Rewards" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                  </div>
+                  <textarea rows={2} value={evDesc} onChange={(e) => setEvDesc(e.target.value)} required placeholder="Event rules & description *" className="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                  <button type="submit" className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+                    Publish to {activeCommunity.name}
+                  </button>
+                </form>
+              )}
+
+              <div className="space-y-3">
+                {communityOpportunities.filter((o) => o.communityId === activeCommunity.id).length === 0 ? (
+                  <div className="p-6 rounded-2xl bg-white border border-slate-200 text-center text-xs text-slate-500">
+                    No community-only hackathons or events published in {activeCommunity.name} yet.
+                  </div>
+                ) : (
+                  communityOpportunities
+                    .filter((o) => o.communityId === activeCommunity.id)
+                    .map((ev) => {
+                      const already = ev.applicants.some((a) => a.handle === userProfile.handle);
+                      return (
+                        <div key={ev.id} className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="font-bold text-sm text-slate-900">{ev.title}</div>
+                              <div className="text-[11px] text-slate-500">{ev.dates} • Prize: <strong>{ev.prize}</strong> • By {ev.creatorName}</div>
+                              <p className="text-slate-600 mt-1">{ev.description}</p>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[10px]">{ev.status}</span>
+                          </div>
+                          {ev.winnerText && (
+                            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                              <strong>Winner:</strong> {ev.winnerText}
+                            </div>
+                          )}
+                          {!already && onUpdateOpportunities && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isSignedIn) { onRequireAuth(); return; }
+                                onUpdateOpportunities(
+                                  communityOpportunities.map((x) =>
+                                    x.id === ev.id
+                                      ? {
+                                          ...x,
+                                          applicants: [
+                                            ...x.applicants,
+                                            { id: `APP-${Date.now()}`, name: userProfile.displayName, handle: userProfile.handle, email: userProfile.email, pitch: 'Community Member Entry', status: 'PENDING', appliedAt: new Date().toLocaleDateString() },
+                                          ],
+                                        }
+                                      : x,
+                                  ),
+                                );
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
+                            >
+                              Join Community Event
+                            </button>
+                          )}
+                          {already && <div className="text-emerald-700 font-semibold">✓ Registered for this community event</div>}
+                          {canManageEvents && onUpdateOpportunities && (
+                            <div className="pt-2 border-t border-slate-100 space-y-2">
+                              <div className="font-semibold text-slate-800">Manage Applicants ({ev.applicants.length})</div>
+                              {ev.applicants.map((ap) => (
+                                <div key={ap.id} className="flex items-center justify-between bg-slate-50 p-2 rounded-lg">
+                                  <span><strong>{ap.name}</strong> ({ap.handle}) — {ap.status}</span>
+                                  <div className="flex gap-1">
+                                    <button type="button" onClick={() => onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, applicants: x.applicants.map((a) => a.id === ap.id ? { ...a, status: 'APPROVED' } : a) } : x))} className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] cursor-pointer">Approve</button>
+                                    <button type="button" onClick={() => onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, applicants: x.applicants.map((a) => a.id === ap.id ? { ...a, status: 'REJECTED' } : a) } : x))} className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] cursor-pointer">Reject</button>
+                                  </div>
+                                </div>
+                              ))}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div className="flex gap-1">
+                                  <input type="text" value={evAnnDrafts[ev.id] || ''} onChange={(e) => setEvAnnDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Community announcement..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
+                                  <button type="button" onClick={() => {
+                                    const msg = (evAnnDrafts[ev.id] || '').trim();
+                                    if (!msg) return;
+                                    onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, announcements: [{ id: `A-${Date.now()}`, text: msg, createdAt: new Date().toLocaleString() }, ...x.announcements] } : x));
+                                    if (onSendNotification) onSendNotification(`${activeCommunity.name}: ${ev.title}`, msg);
+                                    setEvAnnDrafts((p) => ({ ...p, [ev.id]: '' }));
+                                  }} className="px-2.5 py-1 rounded bg-slate-900 text-white cursor-pointer">Announce</button>
+                                </div>
+                                <div className="flex gap-1">
+                                  <input type="text" value={evWinnerDrafts[ev.id] || ''} onChange={(e) => setEvWinnerDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Announce winner..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
+                                  <button type="button" onClick={() => {
+                                    const w = (evWinnerDrafts[ev.id] || '').trim();
+                                    if (!w) return;
+                                    onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, status: 'WINNER_ANNOUNCED', winnerText: w } : x));
+                                    if (onSendNotification) onSendNotification(`Winner: ${ev.title}`, w);
+                                    setEvWinnerDrafts((p) => ({ ...p, [ev.id]: '' }));
+                                  }} className="px-2.5 py-1 rounded bg-amber-500 text-white cursor-pointer">Set Winner</button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Manage */}
           {subTab === 'manage' && (
             <div className="rounded-2xl bg-white border border-slate-200 p-5 max-w-2xl space-y-4">
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                <strong>Community Ownership &amp; Ad Rights:</strong> Community Hub has zero platform ads. All community branding, events, and ad rights are reserved by the Community Owners.
+              </div>
               <h3 className="text-sm font-semibold text-slate-900">
                 Community Settings
               </h3>
+
+              <div>
+                <label className="block text-xs text-slate-600 mb-1">
+                  Community Logo URL (or Upload Image — Leader Only)
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={activeCommunity.logoUrl || ''}
+                    disabled={!isLeader}
+                    placeholder="https://... or upload an image"
+                    onChange={(e) =>
+                      updateCommunity(activeCommunity.id, (c) => ({
+                        ...c,
+                        logoUrl: e.target.value,
+                      }))
+                    }
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 disabled:opacity-60"
+                  />
+                  {isLeader && (
+                    <label className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                      Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              updateCommunity(activeCommunity.id, (c) => ({
+                                ...c,
+                                logoUrl: reader.result as string,
+                              }));
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              {isLeader && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                  <div className="font-semibold text-slate-900">Admin Permissions (Controlled by Community Leader)</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {(
+                      [
+                        ['canManageMembers', 'Admins can manage/remove members'],
+                        ['canAssignRoles', 'Admins can assign permitted roles'],
+                        ['canManageEvents', 'Admins can manage events/hackathons'],
+                        ['canModerate', 'Admins can moderate discussions'],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <label key={k} className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={adminPerms[k]}
+                          onChange={(e) =>
+                            updateCommunity(activeCommunity.id, (c) => ({
+                              ...c,
+                              adminPermissions: { ...adminPerms, [k]: e.target.checked },
+                            }))
+                          }
+                        />
+                        <span>{lbl}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={activeCommunity.allowMemberPosts !== false}
+                      onChange={(e) =>
+                        updateCommunity(activeCommunity.id, (c) => ({
+                          ...c,
+                          allowMemberPosts: e.target.checked,
+                        }))
+                      }
+                    />
+                    <span>Allow regular Members to publish posts</span>
+                  </label>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs text-slate-600 mb-1">

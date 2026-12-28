@@ -1,10 +1,12 @@
 import React from 'react';
 import {
+  Award,
   BookOpen,
   Briefcase,
   Coins,
   Film,
   Gamepad2,
+  PlusCircle,
   Sparkles,
   Trophy,
   User,
@@ -40,6 +42,8 @@ const USER_NAV: NavItem[] = [
   { id: 'hackathons', label: 'Hackathons & Wars', icon: Trophy, badge: 'Live' },
   { id: 'join-hackathon', label: 'Join Hackathon', icon: Sparkles, badge: 'Open' },
   { id: 'opportunities', label: 'Earn & Opportunities', icon: Coins },
+  { id: 'host-opportunity', label: 'Host Opportunity', icon: PlusCircle, badge: 'Create' },
+  { id: 'apply-roles', label: 'Apply for Roles', icon: Award, badge: '11' },
   { id: 'profile', label: 'Profile & Points', icon: User },
   { id: 'about', label: 'About', icon: BookOpen },
 ];

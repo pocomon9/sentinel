@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SiteAdminAdsConfig } from '../../types/sentinel';
 
 interface SubdomainAdConfig {
   subdomain: string;
@@ -145,7 +146,8 @@ export const PartnerAdBanner: React.FC<{
   demoAds?: boolean;
   position?: 'top' | 'bottom';
   apiBase?: string;
-}> = ({ subdomain, demoAds = false, position = 'top', apiBase }) => {
+  adminAds?: SiteAdminAdsConfig;
+}> = ({ subdomain, demoAds = false, position = 'top', apiBase, adminAds }) => {
   const [chain, setChain] = useState<WeightedAdConfig[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [demoIdx, setDemoIdx] = useState(0);
@@ -234,9 +236,27 @@ export const PartnerAdBanner: React.FC<{
         }
       }
 
-      if (!cancelled && collected.length > 0) {
-        setChain(collected);
-        setActiveIdx(pickWeightedIndex(collected));
+      if (!cancelled) {
+        const pct = adminAds?.enabled ? Math.min(50, Math.max(0, Number(adminAds.sharePercent || 0))) : 0;
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+        const adminUrl =
+          position === 'top'
+            ? (isMobile ? adminAds?.banner320x50 || adminAds?.banner468x60 || adminAds?.banner728x90 : adminAds?.banner728x90 || adminAds?.banner468x60 || adminAds?.banner320x50)
+            : (adminAds?.nativeAdUrl || adminAds?.banner468x60 || adminAds?.banner728x90);
+        if (pct > 0 && adminUrl && (/^https?:\/\//i.test(adminUrl.trim()) || /<script/i.test(adminUrl))) {
+          const baseTotal = collected.reduce((s, x) => s + x.weight, 0) || 1;
+          const adminWeight = pct >= 50 ? baseTotal : (baseTotal * pct) / (100 - pct);
+          collected.push({
+            subdomain: 'admin',
+            adNetwork: 'Sentinel',
+            adScriptUrl: adminUrl.trim(),
+            weight: adminWeight,
+          });
+        }
+        if (collected.length > 0) {
+          setChain(collected);
+          setActiveIdx(pickWeightedIndex(collected));
+        }
       }
     };
 
@@ -244,7 +264,7 @@ export const PartnerAdBanner: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [subdomain, demoAds, position]);
+  }, [subdomain, demoAds, position, adminAds?.enabled, adminAds?.sharePercent, adminAds?.banner728x90, adminAds?.banner320x50, adminAds?.banner468x60, adminAds?.nativeAdUrl]);
 
   useEffect(() => {
     if (chain.length <= 1) return;

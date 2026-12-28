@@ -6,6 +6,8 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { CommunityHubView } from './components/views/CommunityHubView';
 import { TeamsView } from './components/views/TeamsView';
 import { OpportunitiesView } from './components/views/OpportunitiesView';
+import { HostOpportunityView } from './components/views/HostOpportunityView';
+import { ApplyRolesView } from './components/views/ApplyRolesView';
 import { HackathonsView } from './components/views/HackathonsView';
 import { HackathonJoinView } from './components/views/HackathonJoinView';
 import { HackathonTeamsView } from './components/views/HackathonTeamsView';
@@ -43,6 +45,7 @@ import {
   AdminAnnouncement,
   BackendConfig,
   Community,
+  CommunityOpportunity,
   CommunityWar,
   GlobalHackathon,
   GlobalTeam,
@@ -79,6 +82,7 @@ const STORAGE_KEYS = {
   wars: 'sentinel_wars_v1',
   networkathon: 'sentinel_networkathon_v2',
   applications: 'sentinel_hackathon_applications_v2',
+  communityOpportunities: 'sentinel_community_opportunities_v1',
   hackathonTeams: 'sentinel_hackathon_teams_v1',
   signedIn: 'sentinel_signed_in_v2',
   users: 'sentinel_registered_users_v2',
@@ -146,6 +150,54 @@ export const App: React.FC = () => {
   const [applications, setApplications] = useState<HackathonApplication[]>(() =>
     loadStored(STORAGE_KEYS.applications, []),
   );
+  const [communityOpportunities, setCommunityOpportunities] = useState<CommunityOpportunity[]>(() =>
+    loadStored(STORAGE_KEYS.communityOpportunities, []),
+  );
+  const [installPromptEvt, setInstallPromptEvt] = useState<any>(null);
+  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(
+    () => typeof Notification !== 'undefined' && Notification.permission === 'granted',
+  );
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const sendBrowserNotification = (title: string, body: string) => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.showNotification(title, { body, icon: '/logo.jpg', badge: '/logo.jpg' }))
+        .catch(() => {
+          try { new Notification(title, { body, icon: '/logo.jpg' }); } catch {}
+        });
+    } else {
+      try { new Notification(title, { body, icon: '/logo.jpg' }); } catch {}
+    }
+  };
+
+  const handleInstallApp = async () => {
+    if (installPromptEvt && typeof installPromptEvt.prompt === 'function') {
+      installPromptEvt.prompt();
+      try { await installPromptEvt.userChoice; } catch {}
+      setInstallPromptEvt(null);
+      return;
+    }
+    alert('To install Sentinel as an App on your phone or desktop:\n• Android / Chrome: Tap Browser Menu (⋮) → "Install app" or "Add to Home screen"\n• iPhone / Safari: Tap Share → "Add to Home Screen"');
+  };
+
+  const handleEnableAlerts = async () => {
+    if (typeof Notification === 'undefined') return;
+    const perm = await Notification.requestPermission();
+    setAlertsEnabled(perm === 'granted');
+    if (perm === 'granted') {
+      sendBrowserNotification('Sentinel Alerts Enabled', 'You will now receive community & platform announcements on your device.');
+    }
+  };
   const [hackathonTeams, setHackathonTeams] = useState<HackathonTeam[]>(() =>
     loadStored(STORAGE_KEYS.hackathonTeams, []),
   );
@@ -747,24 +799,39 @@ export const App: React.FC = () => {
           teams={teams}
           hackathons={hackathons}
           onOpenMobile={() => setMobileOpen(true)}
+          onInstallApp={handleInstallApp}
+          onEnableAlerts={handleEnableAlerts}
+          alertsEnabled={alertsEnabled}
         />
 
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-4">
-          {(partnerSubdomain || demoAds) && (
-            <PartnerAdBanner
-              subdomain={partnerSubdomain}
-              demoAds={demoAds}
-              position="top"
-              apiBase={API_BASE}
-            />
-          )}
+          {activeTab !== 'communities' &&
+            (partnerSubdomain ||
+              demoAds ||
+              (siteConfig.adminAds?.enabled && (siteConfig.adminAds?.sharePercent || 0) > 0)) && (
+              <PartnerAdBanner
+                subdomain={partnerSubdomain}
+                demoAds={demoAds}
+                position="top"
+                apiBase={API_BASE}
+                adminAds={siteConfig.adminAds}
+              />
+            )}
           <div key={activeTab} className="animate-fade-in">
             {activeTab === 'communities' && (
               <CommunityHubView
                 communities={communities}
                 announcements={visibleAnnouncements}
                 userProfile={userProfile}
+                isSignedIn={isSignedIn}
+                onRequireAuth={() => setShowAuthModal(true)}
                 onUpdateCommunities={handleUpdateCommunities}
+                communityOpportunities={communityOpportunities}
+                onUpdateOpportunities={(next) => {
+                  setCommunityOpportunities(next);
+                  saveStored(STORAGE_KEYS.communityOpportunities, next);
+                }}
+                onSendNotification={sendBrowserNotification}
               />
             )}
 
@@ -796,6 +863,31 @@ export const App: React.FC = () => {
                 teams={teams}
                 apiBase={API_BASE}
                 onNavigateTab={setActiveTab}
+              />
+            )}
+
+            {activeTab === 'host-opportunity' && (
+              <HostOpportunityView
+                userProfile={userProfile}
+                isSignedIn={isSignedIn}
+                onRequireAuth={() => setShowAuthModal(true)}
+                communities={communities}
+                opportunities={communityOpportunities}
+                onUpdateOpportunities={(next) => {
+                  setCommunityOpportunities(next);
+                  saveStored(STORAGE_KEYS.communityOpportunities, next);
+                }}
+                onSubmitHostRequest={handleSubmitApplication}
+                onSendNotification={sendBrowserNotification}
+              />
+            )}
+
+            {activeTab === 'apply-roles' && (
+              <ApplyRolesView
+                userProfile={userProfile}
+                isSignedIn={isSignedIn}
+                onRequireAuth={() => setShowAuthModal(true)}
+                apiBase={API_BASE}
               />
             )}
 
@@ -967,13 +1059,17 @@ export const App: React.FC = () => {
               />
             )}
           </div>
-          {(partnerSubdomain || demoAds) && (
-            <PartnerAdBanner
-              subdomain={partnerSubdomain}
-              demoAds={demoAds}
-              position="bottom"
-            />
-          )}
+          {activeTab !== 'communities' &&
+            (partnerSubdomain ||
+              demoAds ||
+              (siteConfig.adminAds?.enabled && (siteConfig.adminAds?.sharePercent || 0) > 0)) && (
+              <PartnerAdBanner
+                subdomain={partnerSubdomain}
+                demoAds={demoAds}
+                position="bottom"
+                adminAds={siteConfig.adminAds}
+              />
+            )}
         </main>
       </div>
 

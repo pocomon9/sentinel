@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Bell,
+  Download,
   Menu,
   Search,
   Trophy,
@@ -32,6 +33,9 @@ interface TopBarProps {
   teams: GlobalTeam[];
   hackathons: GlobalHackathon[];
   onOpenMobile: () => void;
+  onInstallApp?: () => void;
+  onEnableAlerts?: () => void;
+  alertsEnabled?: boolean;
 }
 
 const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
@@ -49,7 +53,15 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
   },
   opportunities: {
     title: 'Earn & Opportunities',
-    subtitle: 'Networkathon 2026 rewards, Jan 5th launches & events calendar',
+    subtitle: 'Join hackathons, search opportunities & earn rewards',
+  },
+  'host-opportunity': {
+    title: 'Host & Manage Opportunities',
+    subtitle: 'Apply to host a hackathon or create & manage community opportunities',
+  },
+  'apply-roles': {
+    title: 'Apply for Sentinel Roles',
+    subtitle: '11 open platform roles across Core, Regional, Tech, Events & Media',
   },
   hackathons: {
     title: 'Hackathons & Community Wars',
@@ -116,6 +128,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   teams,
   hackathons,
   onOpenMobile,
+  onInstallApp,
+  onEnableAlerts,
+  alertsEnabled,
 }) => {
   const meta = TAB_TITLES[activeTab];
   const [searchQuery, setSearchQuery] = useState('');
@@ -223,7 +238,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </div>
 
-        {/* Notification Center */}
+        {/* Download App (PWA) & Notification Center */}
+        {onInstallApp && (
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+            title="Download / Install Sentinel Mobile & Desktop App"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Download App</span>
+          </button>
+        )}
+
         <div className="relative">
           <button
             type="button"
@@ -241,9 +268,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="absolute right-0 mt-2 w-80 rounded-xl bg-white border border-slate-200 shadow-2xl p-3 space-y-2.5 z-50">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-900 border-b border-slate-200 pb-2">
                 <span>Notifications</span>
-                <span className="text-[10px] font-mono text-emerald-700">
-                  Live Updates
-                </span>
+                {onEnableAlerts && (
+                  <button
+                    type="button"
+                    onClick={onEnableAlerts}
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded cursor-pointer ${
+                      alertsEnabled
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-900 text-white'
+                    }`}
+                  >
+                    {alertsEnabled ? 'Alerts ON' : 'Enable Phone Alerts'}
+                  </button>
+                )}
               </div>
               {announcements.slice(0, 3).map((a) => (
                 <div
