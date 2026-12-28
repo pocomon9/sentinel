@@ -25,6 +25,7 @@ import {
   CommunityRole,
   UserProfile,
 } from '../../types/sentinel';
+import { OpportunityWinnersPanel } from './OpportunityWinnersPanel';
 
 interface CommunityHubViewProps {
   communities: Community[];
@@ -143,13 +144,14 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
     myRole === 'Community Media Manager';
 
   const [evTitle, setEvTitle] = useState('');
-  const [evDates, setEvDates] = useState('');
+  const [evStartDate, setEvStartDate] = useState('');
+  const [evEndDate, setEvEndDate] = useState('');
+  const [evVenue, setEvVenue] = useState('');
   const [evRewards, setEvRewards] = useState<{ prize: string; toWhom: string }[]>([
     { prize: '', toWhom: '1st Place' },
   ]);
   const [evAudience, setEvAudience] = useState<'community' | 'global'>('community');
   const [evDesc, setEvDesc] = useState('');
-  const [evWinnerDrafts, setEvWinnerDrafts] = useState<Record<string, string>>({});
   const [evAnnDrafts, setEvAnnDrafts] = useState<Record<string, string>>({});
 
   const updateCommunity = (
@@ -1034,6 +1036,12 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                     const prizeSummary =
                       cleanRewards.map((r) => `${r.prize} (${r.toWhom})`).join(' · ') || 'Community Rewards';
                     const isCommunityOnly = evAudience === 'community';
+                    const dateLabel =
+                      evStartDate && evEndDate
+                        ? `${evStartDate} → ${evEndDate}`
+                        : evEndDate
+                          ? `Until ${evEndDate}`
+                          : evStartDate || 'Open Now';
                     const created: CommunityOpportunity = {
                       id: `COMM-EV-${Date.now().toString(36).toUpperCase()}`,
                       communityId: activeCommunity.id,
@@ -1041,7 +1049,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                       communityOnly: isCommunityOnly,
                       title: evTitle.trim(),
                       category: isCommunityOnly ? 'Community Hackathon' : 'Global Hackathon',
-                      dates: evDates.trim() || 'Open Now',
+                      dates: dateLabel,
+                      startDate: evStartDate || undefined,
+                      endDate: evEndDate || undefined,
+                      venue: evVenue.trim() || 'Online / Sentinel Network',
                       prize: prizeSummary,
                       rewards: cleanRewards,
                       description: evDesc.trim(),
@@ -1056,11 +1067,13 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                     if (onSendNotification) {
                       onSendNotification(
                         isCommunityOnly ? `${activeCommunity.name} Event` : `Global Event: ${created.title}`,
-                        `${created.title} is now open!`,
+                        `${created.title} is now open! Venue: ${created.venue}`,
                       );
                     }
                     setEvTitle('');
-                    setEvDates('');
+                    setEvStartDate('');
+                    setEvEndDate('');
+                    setEvVenue('');
                     setEvRewards([{ prize: '', toWhom: '1st Place' }]);
                     setEvDesc('');
                   }}
@@ -1085,9 +1098,17 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                       </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                     <input type="text" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} required placeholder="Event / Hackathon Title *" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
-                    <input type="text" value={evDates} onChange={(e) => setEvDates(e.target.value)} placeholder="Dates (e.g. Jan 10 – Jan 15)" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                    <input type="text" value={evVenue} onChange={(e) => setEvVenue(e.target.value)} placeholder="Venue (Online / Meet / City)" className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200" />
+                    <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] text-slate-500 shrink-0">Start:</span>
+                      <input type="date" value={evStartDate} onChange={(e) => setEvStartDate(e.target.value)} className="w-full bg-transparent text-xs" />
+                    </label>
+                    <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200" title="Applications auto-close after this date">
+                      <span className="text-[10px] text-slate-500 shrink-0">Close *:</span>
+                      <input type="date" value={evEndDate} onChange={(e) => setEvEndDate(e.target.value)} required className="w-full bg-transparent text-xs" />
+                    </label>
                   </div>
                   <div className="space-y-1.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                     <div className="flex items-center justify-between">
@@ -1145,22 +1166,44 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                     .filter((o) => o.communityId === activeCommunity.id)
                     .map((ev) => {
                       const already = ev.applicants.some((a) => a.handle === userProfile.handle);
+                      const isExpired = Boolean(ev.endDate && new Date(`${ev.endDate}T23:59:59`).getTime() < Date.now());
+                      const effectiveStatus = isExpired && ev.status === 'OPEN' ? 'CLOSED' : ev.status;
                       return (
                         <div key={ev.id} className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5 text-xs">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="font-bold text-sm text-slate-900">{ev.title}</div>
-                              <div className="text-[11px] text-slate-500">{ev.dates} • Prize: <strong>{ev.prize}</strong> • By {ev.creatorName}</div>
+                              <div className="text-[11px] text-slate-500">
+                                {ev.dates} {ev.venue ? `• Venue: ${ev.venue}` : ''} • Prize: <strong>{ev.prize}</strong> • By {ev.creatorName}
+                              </div>
                               <p className="text-slate-600 mt-1">{ev.description}</p>
                             </div>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[10px]">{ev.status}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[10px]">{effectiveStatus}</span>
                           </div>
-                          {ev.winnerText && (
-                            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
-                              <strong>Winner:</strong> {ev.winnerText}
+                          {ev.announcements.length > 0 && (
+                            <div className="space-y-1">
+                              {ev.announcements.slice(0, 3).map((an) => (
+                                <div key={an.id} className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex items-center gap-2">
+                                  <Megaphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span>{an.text}</span>
+                                </div>
+                              ))}
                             </div>
                           )}
-                          {!already && onUpdateOpportunities && (
+                          {onUpdateOpportunities && (
+                            <OpportunityWinnersPanel
+                              opp={ev}
+                              userProfile={userProfile}
+                              canManage={canManageEvents}
+                              onUpdateOpp={(updater) =>
+                                onUpdateOpportunities(
+                                  communityOpportunities.map((x) => (x.id === ev.id ? updater(x) : x)),
+                                )
+                              }
+                              onNotify={onSendNotification}
+                            />
+                          )}
+                          {!already && effectiveStatus === 'OPEN' && onUpdateOpportunities && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1184,6 +1227,11 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                               Join Community Event
                             </button>
                           )}
+                          {!already && effectiveStatus !== 'OPEN' && (
+                            <div className="text-[11px] font-semibold text-rose-600">
+                              Applications closed{ev.endDate ? ` on ${ev.endDate}` : ''}.
+                            </div>
+                          )}
                           {already && <div className="text-emerald-700 font-semibold">✓ Registered for this community event</div>}
                           {canManageEvents && onUpdateOpportunities && (
                             <div className="pt-2 border-t border-slate-100 space-y-2">
@@ -1197,27 +1245,15 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
                                   </div>
                                 </div>
                               ))}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div className="flex gap-1">
-                                  <input type="text" value={evAnnDrafts[ev.id] || ''} onChange={(e) => setEvAnnDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Community announcement..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
-                                  <button type="button" onClick={() => {
-                                    const msg = (evAnnDrafts[ev.id] || '').trim();
-                                    if (!msg) return;
-                                    onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, announcements: [{ id: `A-${Date.now()}`, text: msg, createdAt: new Date().toLocaleString() }, ...x.announcements] } : x));
-                                    if (onSendNotification) onSendNotification(`${activeCommunity.name}: ${ev.title}`, msg);
-                                    setEvAnnDrafts((p) => ({ ...p, [ev.id]: '' }));
-                                  }} className="px-2.5 py-1 rounded bg-slate-900 text-white cursor-pointer">Announce</button>
-                                </div>
-                                <div className="flex gap-1">
-                                  <input type="text" value={evWinnerDrafts[ev.id] || ''} onChange={(e) => setEvWinnerDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Announce winner..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
-                                  <button type="button" onClick={() => {
-                                    const w = (evWinnerDrafts[ev.id] || '').trim();
-                                    if (!w) return;
-                                    onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, status: 'WINNER_ANNOUNCED', winnerText: w } : x));
-                                    if (onSendNotification) onSendNotification(`Winner: ${ev.title}`, w);
-                                    setEvWinnerDrafts((p) => ({ ...p, [ev.id]: '' }));
-                                  }} className="px-2.5 py-1 rounded bg-amber-500 text-white cursor-pointer">Set Winner</button>
-                                </div>
+                              <div className="flex gap-1">
+                                <input type="text" value={evAnnDrafts[ev.id] || ''} onChange={(e) => setEvAnnDrafts((p) => ({ ...p, [ev.id]: e.target.value }))} placeholder="Send announcement (notifies registered members)..." className="flex-1 px-2 py-1 rounded border border-slate-200" />
+                                <button type="button" onClick={() => {
+                                  const msg = (evAnnDrafts[ev.id] || '').trim();
+                                  if (!msg) return;
+                                  onUpdateOpportunities(communityOpportunities.map((x) => x.id === ev.id ? { ...x, announcements: [{ id: `A-${Date.now()}`, text: msg, createdAt: new Date().toLocaleString() }, ...x.announcements] } : x));
+                                  if (onSendNotification) onSendNotification(`${activeCommunity.name}: ${ev.title}`, msg);
+                                  setEvAnnDrafts((p) => ({ ...p, [ev.id]: '' }));
+                                }} className="px-2.5 py-1 rounded bg-slate-900 text-white cursor-pointer">Announce</button>
                               </div>
                             </div>
                           )}

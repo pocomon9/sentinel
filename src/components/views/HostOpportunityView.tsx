@@ -6,7 +6,6 @@ import {
   Plus,
   Search,
   Sparkles,
-  Trophy,
   XCircle,
 } from 'lucide-react';
 import {
@@ -15,6 +14,7 @@ import {
   HackathonApplication,
   UserProfile,
 } from '../../types/sentinel';
+import { OpportunityWinnersPanel } from './OpportunityWinnersPanel';
 
 interface HostOpportunityViewProps {
   userProfile: UserProfile;
@@ -51,13 +51,16 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [oppTitle, setOppTitle] = useState('');
   const [oppCat, setOppCat] = useState('Hackathon');
-  const [oppDates, setOppDates] = useState('');
-  const [oppPrize, setOppPrize] = useState('');
+  const [oppVenue, setOppVenue] = useState('');
+  const [oppStartDate, setOppStartDate] = useState('');
+  const [oppEndDate, setOppEndDate] = useState('');
+  const [oppRewards, setOppRewards] = useState<{ prize: string; toWhom: string }[]>([
+    { prize: '', toWhom: '1st Place' },
+  ]);
   const [oppDesc, setOppDesc] = useState('');
   const [communityOnly, setCommunityOnly] = useState(false);
   const [applyPitchByOpp, setApplyPitchByOpp] = useState<Record<string, string>>({});
   const [annDraftByOpp, setAnnDraftByOpp] = useState<Record<string, string>>({});
-  const [winnerDraftByOpp, setWinnerDraftByOpp] = useState<Record<string, string>>({});
 
   const joinedCommunity = communities.find((c) => c.joined);
 
@@ -98,6 +101,17 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
       return;
     }
     if (!oppTitle.trim() || !oppDesc.trim()) return;
+    const cleanRewards = oppRewards
+      .map((r) => ({ prize: r.prize.trim(), toWhom: r.toWhom.trim() || 'Winner' }))
+      .filter((r) => r.prize);
+    const prizeSummary =
+      cleanRewards.map((r) => `${r.prize} (${r.toWhom})`).join(' · ') || 'Rewards & Recognition';
+    const dateLabel =
+      oppStartDate && oppEndDate
+        ? `${oppStartDate} → ${oppEndDate}`
+        : oppEndDate
+          ? `Until ${oppEndDate}`
+          : oppStartDate || 'Open Now';
     const next: CommunityOpportunity = {
       id: `C-OPP-${Date.now().toString(36).toUpperCase()}`,
       communityId: communityOnly && joinedCommunity ? joinedCommunity.id : undefined,
@@ -105,8 +119,12 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
       communityOnly: Boolean(communityOnly && joinedCommunity),
       title: oppTitle.trim(),
       category: oppCat.trim() || 'Hackathon',
-      dates: oppDates.trim() || 'Open Now',
-      prize: oppPrize.trim() || 'Rewards & Recognition',
+      dates: dateLabel,
+      startDate: oppStartDate || undefined,
+      endDate: oppEndDate || undefined,
+      venue: oppVenue.trim() || 'Online / Sentinel Network',
+      prize: prizeSummary,
+      rewards: cleanRewards,
       description: oppDesc.trim(),
       creatorHandle: userProfile.handle,
       creatorName: userProfile.displayName,
@@ -117,8 +135,10 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
     };
     onUpdateOpportunities([next, ...opportunities]);
     setOppTitle('');
-    setOppDates('');
-    setOppPrize('');
+    setOppVenue('');
+    setOppStartDate('');
+    setOppEndDate('');
+    setOppRewards([{ prize: '', toWhom: '1st Place' }]);
     setOppDesc('');
   };
 
@@ -182,23 +202,6 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
     setAnnDraftByOpp((prev) => ({ ...prev, [oppId]: '' }));
     if (onSendNotification && targetTitle) {
       onSendNotification(`Update: ${targetTitle}`, text);
-    }
-  };
-
-  const handleAnnounceWinner = (oppId: string) => {
-    const winnerText = (winnerDraftByOpp[oppId] || '').trim();
-    if (!winnerText) return;
-    let targetTitle = '';
-    onUpdateOpportunities(
-      opportunities.map((o) => {
-        if (o.id !== oppId) return o;
-        targetTitle = o.title;
-        return { ...o, status: 'WINNER_ANNOUNCED', winnerText };
-      }),
-    );
-    setWinnerDraftByOpp((prev) => ({ ...prev, [oppId]: '' }));
-    if (onSendNotification && targetTitle) {
-      onSendNotification(`Winner Announced: ${targetTitle}`, winnerText);
     }
   };
 
@@ -337,7 +340,7 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
             <Plus className="w-3.5 h-3.5 text-emerald-600" />
             Publish New Opportunity / Hackathon
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <input
               type="text"
               value={oppTitle}
@@ -355,18 +358,58 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
             />
             <input
               type="text"
-              value={oppDates}
-              onChange={(e) => setOppDates(e.target.value)}
-              placeholder="Dates (e.g. Jan 10 – Jan 20)"
+              value={oppVenue}
+              onChange={(e) => setOppVenue(e.target.value)}
+              placeholder="Venue (Online / Meet / City)"
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200"
             />
-            <input
-              type="text"
-              value={oppPrize}
-              onChange={(e) => setOppPrize(e.target.value)}
-              placeholder="Prize / Reward Pool"
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200"
-            />
+            <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200">
+              <span className="text-[10px] text-slate-500 shrink-0">Start:</span>
+              <input type="date" value={oppStartDate} onChange={(e) => setOppStartDate(e.target.value)} className="w-full bg-transparent text-xs" />
+            </label>
+            <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200" title="Applications auto-close after this date">
+              <span className="text-[10px] text-slate-500 shrink-0">Close *:</span>
+              <input type="date" value={oppEndDate} onChange={(e) => setOppEndDate(e.target.value)} required className="w-full bg-transparent text-xs" />
+            </label>
+          </div>
+          <div className="space-y-1.5 p-2.5 rounded-lg bg-white border border-slate-200">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-slate-700">Multiple Rewards &amp; To Whom</span>
+              <button
+                type="button"
+                onClick={() => setOppRewards((p) => [...p, { prize: '', toWhom: '' }])}
+                className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer"
+              >
+                + Add Reward
+              </button>
+            </div>
+            {oppRewards.map((rw, rIdx) => (
+              <div key={rIdx} className="grid grid-cols-1 sm:grid-cols-5 gap-1.5 items-center">
+                <input
+                  type="text"
+                  value={rw.prize}
+                  onChange={(e) => setOppRewards((p) => p.map((x, i) => (i === rIdx ? { ...x, prize: e.target.value } : x)))}
+                  placeholder="Reward (e.g. ₹2,000 / Claude Pro)"
+                  className="sm:col-span-2 px-2.5 py-1 rounded bg-slate-50 border border-slate-200"
+                />
+                <input
+                  type="text"
+                  value={rw.toWhom}
+                  onChange={(e) => setOppRewards((p) => p.map((x, i) => (i === rIdx ? { ...x, toWhom: e.target.value } : x)))}
+                  placeholder="To whom (e.g. 1st Place, All Members)"
+                  className="sm:col-span-2 px-2.5 py-1 rounded bg-slate-50 border border-slate-200"
+                />
+                {oppRewards.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setOppRewards((p) => p.filter((_, i) => i !== rIdx))}
+                    className="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
           <textarea
             rows={2}
@@ -427,22 +470,23 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
                       <h4 className="text-sm font-bold text-slate-900 mt-1">{o.title}</h4>
                       <p className="text-xs text-slate-600 mt-0.5">{o.description}</p>
                       <div className="text-[11px] text-slate-500 mt-1">
-                        Creator: <strong>{o.creatorName}</strong> • Prize: <strong>{o.prize}</strong>
+                        Creator: <strong>{o.creatorName}</strong> {o.venue ? `• Venue: ${o.venue}` : ''} • Prize: <strong>{o.prize}</strong>
                       </div>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-mono font-bold text-slate-700">
-                      {o.status}
+                      {o.endDate && new Date(`${o.endDate}T23:59:59`).getTime() < Date.now() && o.status === 'OPEN' ? 'CLOSED' : o.status}
                     </span>
                   </div>
 
-                  {o.winnerText && (
-                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>
-                        <strong>Winner Announced:</strong> {o.winnerText}
-                      </span>
-                    </div>
-                  )}
+                  <OpportunityWinnersPanel
+                    opp={o}
+                    userProfile={userProfile}
+                    canManage={isCreator}
+                    onUpdateOpp={(updater) =>
+                      onUpdateOpportunities(opportunities.map((x) => (x.id === o.id ? updater(x) : x)))
+                    }
+                    onNotify={onSendNotification}
+                  />
 
                   {o.announcements.length > 0 && (
                     <div className="space-y-1">
@@ -460,6 +504,10 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
                       {alreadyApplied ? (
                         <span className="text-xs font-semibold text-emerald-700">
                           ✓ You applied to this opportunity
+                        </span>
+                      ) : (o.endDate && new Date(`${o.endDate}T23:59:59`).getTime() < Date.now()) || o.status !== 'OPEN' ? (
+                        <span className="text-xs font-semibold text-rose-600">
+                          Applications closed{o.endDate ? ` on ${o.endDate}` : ''}.
                         </span>
                       ) : (
                         <>
@@ -517,43 +565,23 @@ export const HostOpportunityView: React.FC<HostOpportunityViewProps> = ({
                         </div>
                       ))}
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={annDraftByOpp[o.id] || ''}
-                            onChange={(e) =>
-                              setAnnDraftByOpp((prev) => ({ ...prev, [o.id]: e.target.value }))
-                            }
-                            placeholder="Send announcement to participants..."
-                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handlePostOppAnnouncement(o.id)}
-                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer"
-                          >
-                            Announce
-                          </button>
-                        </div>
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={winnerDraftByOpp[o.id] || ''}
-                            onChange={(e) =>
-                              setWinnerDraftByOpp((prev) => ({ ...prev, [o.id]: e.target.value }))
-                            }
-                            placeholder="Winner name & prize note..."
-                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleAnnounceWinner(o.id)}
-                            className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-semibold cursor-pointer"
-                          >
-                            Announce Winner
-                          </button>
-                        </div>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={annDraftByOpp[o.id] || ''}
+                          onChange={(e) =>
+                            setAnnDraftByOpp((prev) => ({ ...prev, [o.id]: e.target.value }))
+                          }
+                          placeholder="Send announcement (notifies registered members)..."
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handlePostOppAnnouncement(o.id)}
+                          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer"
+                        >
+                          Announce
+                        </button>
                       </div>
                     </div>
                   )}

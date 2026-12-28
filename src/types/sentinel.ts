@@ -109,6 +109,17 @@ export interface CommunityOpportunityApplicant {
   appliedAt: string;
 }
 
+export interface CommunityOpportunityWinner {
+  id: string;
+  rankLabel: string;
+  winnerId: string;
+  winnerName: string;
+  prize: string;
+  giftSent: boolean;
+  giftCode?: string;
+  giftReceived: boolean;
+}
+
 export interface CommunityOpportunity {
   id: string;
   communityId?: string;
@@ -117,6 +128,9 @@ export interface CommunityOpportunity {
   title: string;
   category: string;
   dates: string;
+  startDate?: string;
+  endDate?: string;
+  venue?: string;
   prize: string;
   rewards?: { prize: string; toWhom: string }[];
   description: string;
@@ -124,6 +138,7 @@ export interface CommunityOpportunity {
   creatorName: string;
   status: 'OPEN' | 'CLOSED' | 'WINNER_ANNOUNCED';
   winnerText?: string;
+  winners?: CommunityOpportunityWinner[];
   announcements: { id: string; text: string; createdAt: string }[];
   applicants: CommunityOpportunityApplicant[];
   createdAt: string;
