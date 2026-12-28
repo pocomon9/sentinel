@@ -67,14 +67,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   navTabConfigs,
 }) => {
   const iconMap = new Map(USER_NAV.map((n) => [n.id, n]));
+  const configuredIds = new Set((navTabConfigs || []).map((c) => c.id));
   const resolvedUserNav: NavItem[] =
     navTabConfigs && navTabConfigs.length > 0
-      ? navTabConfigs
-          .filter((c) => c.visible !== false && iconMap.has(c.id))
-          .map((c) => {
-            const base = iconMap.get(c.id)!;
-            return { ...base, label: c.label || base.label, badge: c.badge ?? base.badge };
-          })
+      ? [
+          ...navTabConfigs
+            .filter((c) => c.visible !== false && iconMap.has(c.id))
+            .map((c) => {
+              const base = iconMap.get(c.id)!;
+              return { ...base, label: c.label || base.label, badge: c.badge ?? base.badge };
+            }),
+          ...USER_NAV.filter((n) => !configuredIds.has(n.id)),
+        ]
       : USER_NAV;
   const renderNavGroup = (title: string, items: NavItem[]) => (
     <div className="mb-5">
