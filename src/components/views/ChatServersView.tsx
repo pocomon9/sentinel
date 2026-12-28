@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Ban, Hash, Lock, MessageSquare, Plus, Search, Send, Server, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
+import { Ban, Hash, Lock, MessageSquare, Plus, Search, Send, Server, ShieldCheck, Trash2, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react';
 import {
   ChatMessage,
   ChatServer,
@@ -49,6 +49,23 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
       return [];
     }
   });
+  const [friends, setFriends] = useState<{ id: string; name: string; handle: string }[]>(() => {
+    try {
+      const f = JSON.parse(localStorage.getItem('sentinel_chat_friends_v1') || '[]');
+      return Array.isArray(f) ? f : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const isFriend = (id: string) => friends.some((f) => f.id.toLowerCase() === id.toLowerCase());
+  const toggleFriend = (peer: { id: string; name: string; handle: string }) => {
+    const next = isFriend(peer.id)
+      ? friends.filter((f) => f.id.toLowerCase() !== peer.id.toLowerCase())
+      : [peer, ...friends];
+    setFriends(next);
+    localStorage.setItem('sentinel_chat_friends_v1', JSON.stringify(next));
+  };
 
   const officialChannels =
     siteChatConfig?.officialChannels && siteChatConfig.officialChannels.length > 0
@@ -393,17 +410,55 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
             {p2pResults.length > 0 && (
               <div className="space-y-1">
                 {p2pResults.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => openP2PChat(u)}
-                    className="w-full px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-left text-[11px] flex items-center justify-between cursor-pointer"
-                  >
-                    <span className="font-semibold text-emerald-950 truncate">{u.name}</span>
-                    <span className="font-mono text-[10px] text-emerald-700 inline-flex items-center gap-1">
-                      <UserCheck className="w-3 h-3" /> {u.id}
-                    </span>
-                  </button>
+                  <div key={u.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openP2PChat(u)}
+                      className="flex-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-left text-[11px] flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="font-semibold text-emerald-950 truncate">{u.name}</span>
+                      <span className="font-mono text-[10px] text-emerald-700 inline-flex items-center gap-1">
+                        <UserCheck className="w-3 h-3" /> {u.id}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleFriend(u)}
+                      className={`px-2 py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer ${
+                        isFriend(u.id) ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'
+                      }`}
+                      title={isFriend(u.id) ? 'Remove friend' : 'Save to Friends for quick chat'}
+                    >
+                      {isFriend(u.id) ? <UserMinus className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {friends.length > 0 && (
+              <div className="pt-1.5 space-y-1">
+                <div className="text-[10px] font-mono font-bold uppercase text-slate-400 flex items-center gap-1">
+                  <Users className="w-3 h-3" /> Friends ({friends.length})
+                </div>
+                {friends.map((fr) => (
+                  <div key={fr.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openP2PChat(fr)}
+                      className="flex-1 px-2 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 text-left text-[11px] flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-800 truncate">{fr.name}</span>
+                      <span className="font-mono text-[10px] text-slate-400">{fr.id}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleFriend(fr)}
+                      className="p-1 rounded text-slate-400 hover:text-rose-600 cursor-pointer"
+                      title="Remove from Friends"
+                    >
+                      <UserMinus className="w-3 h-3" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -463,9 +518,34 @@ export const ChatServersView: React.FC<ChatServersViewProps> = ({
               <Hash className="w-4 h-4 text-emerald-600" />
               {activeChannel}
             </span>
-            <span className="font-mono text-[11px] text-slate-500">
-              {activeServer?.name} · {channelMessages.length} msg(s)
-            </span>
+            <div className="flex items-center gap-2">
+              {isP2PServer && activeServer?.inviteCode && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    toggleFriend({
+                      id: activeServer.inviteCode,
+                      name: activeServer.name.replace(/^P2P:\s*/, '').replace(/\s*\([^)]*\)$/, ''),
+                      handle: activeServer.ownerHandle,
+                    })
+                  }
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                    isFriend(activeServer.inviteCode)
+                      ? 'bg-slate-200 text-slate-700'
+                      : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {isFriend(activeServer.inviteCode) ? (
+                    <><UserMinus className="w-3 h-3" /> Saved Friend</>
+                  ) : (
+                    <><UserPlus className="w-3 h-3" /> Add Friend</>
+                  )}
+                </button>
+              )}
+              <span className="font-mono text-[11px] text-slate-500">
+                {activeServer?.name} · {channelMessages.length} msg(s)
+              </span>
+            </div>
           </div>
 
           {isGlobalServer && !globalChatUnlocked ? (
