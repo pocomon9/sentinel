@@ -6,6 +6,7 @@ import {
   Coins,
   Film,
   Gamepad2,
+  MessageCircle,
   PlusCircle,
   Sparkles,
   Trophy,
@@ -24,6 +25,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   unreadAnnouncements: number;
+  unreadSocial?: number;
   navTabConfigs?: SiteNavTabConfig[];
 }
 
@@ -44,6 +46,7 @@ const USER_NAV: NavItem[] = [
   { id: 'opportunities', label: 'Earn & Opportunities', icon: Coins },
   { id: 'host-opportunity', label: 'Host Opportunity', icon: PlusCircle, badge: 'Create' },
   { id: 'apply-roles', label: 'Apply for Roles', icon: Award, badge: '11' },
+  { id: 'social-media', label: 'Social Media', icon: MessageCircle, dot: true },
   { id: 'profile', label: 'Profile & Points', icon: User },
   { id: 'about', label: 'About', icon: BookOpen },
 ];
@@ -60,6 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   unreadAnnouncements,
+  unreadSocial = 0,
   navTabConfigs,
 }) => {
   const iconMap = new Map(USER_NAV.map((n) => [n.id, n]));
@@ -104,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>{item.label}</span>
               </span>
               <span className="flex items-center gap-1.5">
-                {item.dot && unreadAnnouncements > 0 && (
+                {item.dot && ((item.id === 'social-media' && unreadSocial > 0) || (item.id !== 'social-media' && unreadAnnouncements > 0)) && (
                   <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                 )}
                 {item.badge && (
@@ -145,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
         <div className="flex items-center gap-2.5">
-          <img src="/logo.jpg" alt="Sentinel" className="w-8 h-8 rounded-full object-cover shrink-0 border border-emerald-500/40" />
+          <img src="/icon-192.png" alt="Sentinel" className="w-8 h-8 rounded-xl object-cover shrink-0 border border-emerald-500/40" />
           <div>
             <div className="text-sm font-bold tracking-tight text-slate-900 leading-none">
               SENTINEL

@@ -8,6 +8,7 @@ import { TeamsView } from './components/views/TeamsView';
 import { OpportunitiesView } from './components/views/OpportunitiesView';
 import { HostOpportunityView } from './components/views/HostOpportunityView';
 import { ApplyRolesView } from './components/views/ApplyRolesView';
+import { SocialMediaView } from './components/views/SocialMediaView';
 import { HackathonsView } from './components/views/HackathonsView';
 import { HackathonJoinView } from './components/views/HackathonJoinView';
 import { HackathonTeamsView } from './components/views/HackathonTeamsView';
@@ -157,6 +158,15 @@ export const App: React.FC = () => {
   const [alertsEnabled, setAlertsEnabled] = useState<boolean>(
     () => typeof Notification !== 'undefined' && Notification.permission === 'granted',
   );
+  const [showNotifPrompt, setShowNotifPrompt] = useState<boolean>(
+    () => typeof Notification !== 'undefined' && Notification.permission !== 'granted',
+  );
+  const [popupAlert, setPopupAlert] = useState<{ title: string; body: string } | null>(null);
+  const [socialAlerts, setSocialAlerts] = useState<Record<string, number>>(() =>
+    loadStored('sentinel_social_alerts_v1', {}),
+  );
+
+  const totalSocialAlerts = Object.values(socialAlerts).reduce((a, b) => a + b, 0);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -168,15 +178,17 @@ export const App: React.FC = () => {
   }, []);
 
   const sendBrowserNotification = (title: string, body: string) => {
+    setPopupAlert({ title, body });
+    setTimeout(() => setPopupAlert((cur) => (cur?.title === title && cur?.body === body ? null : cur)), 6500);
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.ready
-        .then((reg) => reg.showNotification(title, { body, icon: '/logo.jpg', badge: '/logo.jpg' }))
+        .then((reg) => reg.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png' }))
         .catch(() => {
-          try { new Notification(title, { body, icon: '/logo.jpg' }); } catch {}
+          try { new Notification(title, { body, icon: '/icon-192.png' }); } catch {}
         });
     } else {
-      try { new Notification(title, { body, icon: '/logo.jpg' }); } catch {}
+      try { new Notification(title, { body, icon: '/icon-192.png' }); } catch {}
     }
   };
 
@@ -193,8 +205,10 @@ export const App: React.FC = () => {
   const handleEnableAlerts = async () => {
     if (typeof Notification === 'undefined') return;
     const perm = await Notification.requestPermission();
-    setAlertsEnabled(perm === 'granted');
-    if (perm === 'granted') {
+    const granted = perm === 'granted';
+    setAlertsEnabled(granted);
+    if (granted) {
+      setShowNotifPrompt(false);
       sendBrowserNotification('Sentinel Alerts Enabled', 'You will now receive community & platform announcements on your device.');
     }
   };
@@ -768,6 +782,18 @@ export const App: React.FC = () => {
     return true;
   });
 
+  const totalAppBadge = visibleAnnouncements.length + totalSocialAlerts;
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (typeof nav.setAppBadge === 'function') {
+      if (totalAppBadge > 0) nav.setAppBadge(totalAppBadge).catch(() => {});
+      else if (typeof nav.clearAppBadge === 'function') nav.clearAppBadge().catch(() => {});
+    }
+  }, [totalAppBadge]);
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       <Sidebar
@@ -779,6 +805,7 @@ export const App: React.FC = () => {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         unreadAnnouncements={visibleAnnouncements.length}
+        unreadSocial={totalSocialAlerts}
         navTabConfigs={siteConfig.navTabs}
       />
 
@@ -802,9 +829,33 @@ export const App: React.FC = () => {
           onInstallApp={handleInstallApp}
           onEnableAlerts={handleEnableAlerts}
           alertsEnabled={alertsEnabled}
+          socialAlertCount={totalSocialAlerts}
         />
 
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-4">
+          {showNotifPrompt && !alertsEnabled && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+              <span>
+                <strong>Enable Phone &amp; PC Notifications:</strong> Allow notifications to get live popup &amp; badge alerts for announcements and messages.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleEnableAlerts}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+                >
+                  Allow Notifications
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNotifPrompt(false)}
+                  className="px-2 py-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Later
+                </button>
+              </div>
+            </div>
+          )}
           {activeTab !== 'communities' &&
             (partnerSubdomain ||
               demoAds ||
@@ -888,6 +939,23 @@ export const App: React.FC = () => {
                 isSignedIn={isSignedIn}
                 onRequireAuth={() => setShowAuthModal(true)}
                 apiBase={API_BASE}
+              />
+            )}
+
+            {activeTab === 'social-media' && (
+              <SocialMediaView
+                socialAlerts={socialAlerts}
+                onMarkChecked={(pid) => {
+                  const next = { ...socialAlerts, [pid]: 0 };
+                  setSocialAlerts(next);
+                  saveStored('sentinel_social_alerts_v1', next);
+                }}
+                onTriggerAlert={(pid, pname) => {
+                  const next = { ...socialAlerts, [pid]: (socialAlerts[pid] || 0) + 1 };
+                  setSocialAlerts(next);
+                  saveStored('sentinel_social_alerts_v1', next);
+                  sendBrowserNotification(`${pname} Reminder`, `New activity/message check reminder on ${pname}`);
+                }}
               />
             )}
 
@@ -1090,6 +1158,24 @@ export const App: React.FC = () => {
 
       {portalMode === 'user' && (
         <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      )}
+
+      {/* In-App Popup Notification Toast */}
+      {popupAlert && (
+        <div className="fixed bottom-20 lg:bottom-5 right-4 z-50 max-w-sm rounded-2xl bg-slate-900 text-white border border-emerald-500/40 shadow-2xl p-3.5 flex items-start gap-3 animate-pop-in">
+          <img src="/icon-192.png" alt="Sentinel" className="w-8 h-8 rounded-lg shrink-0" />
+          <div className="min-w-0 flex-1 text-xs">
+            <div className="font-bold text-emerald-400">{popupAlert.title}</div>
+            <div className="text-slate-200 mt-0.5">{popupAlert.body}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPopupAlert(null)}
+            className="text-slate-400 hover:text-white text-xs cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {/* Direct On-Load / Reload Announcements Popup (Shown FIRST) */}

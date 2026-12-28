@@ -7,6 +7,7 @@ export type NavTab =
   | 'opportunities'
   | 'host-opportunity'
   | 'apply-roles'
+  | 'social-media'
   | 'hackathons'
   | 'join-hackathon'
   | 'movies'

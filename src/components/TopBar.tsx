@@ -36,6 +36,7 @@ interface TopBarProps {
   onInstallApp?: () => void;
   onEnableAlerts?: () => void;
   alertsEnabled?: boolean;
+  socialAlertCount?: number;
 }
 
 const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
@@ -62,6 +63,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
   'apply-roles': {
     title: 'Apply for Sentinel Roles',
     subtitle: '11 open platform roles across Core, Regional, Tech, Events & Media',
+  },
+  'social-media': {
+    title: 'Social Media Hub',
+    subtitle: 'WhatsApp, Instagram, X (Twitter), Discord & Reddit in one place',
   },
   hackathons: {
     title: 'Hackathons & Community Wars',
@@ -131,6 +136,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onInstallApp,
   onEnableAlerts,
   alertsEnabled,
+  socialAlertCount = 0,
 }) => {
   const meta = TAB_TITLES[activeTab];
   const [searchQuery, setSearchQuery] = useState('');
@@ -259,8 +265,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
-            {announcements.length > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600" />
+            {(announcements.length + socialAlertCount) > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-mono font-bold flex items-center justify-center">
+                {announcements.length + socialAlertCount}
+              </span>
             )}
           </button>
 
